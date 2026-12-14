@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>My Railway</title>
+<meta name="claude:search" content="A grid-based train track puzzle game for young children. Draw track, spin track pieces, flip points and work traffic lights to guide each named, coloured train to its matching station while avoiding pirate trains. Five stages of 20 levels plus an endless mix, and a learning game where lettered and numbered trains go to matching stations. No limit on plays. Similar to rail maze and pipe-connecting puzzle games.">
+<style>
+:root{--sky:#7fd0ff;--grass:#5cb85c;--deep:#1d5c8f;--ink:#17324d;--sun:#ffd23f;--go:#2fb34a;--red:#e53935;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);color:var(--ink);font:500 17px/1.3 Fredoka,ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+svg.i{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{position:fixed;inset:0;display:flex;flex-direction:column;background:linear-gradient(#8fd8ff 0,#bfeaff 60%,#7cc576 60%)}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--deep);color:#fff}
+.round{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);flex:none}
+.round:active{transform:scale(.92)}
+#hd{flex:1;text-align:center;line-height:1.1}
+#lvl{font-weight:700;font-size:24px}
+#task{font-size:16px;opacity:.9}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+#stage{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:10px}
+#cv{touch-action:none;border-radius:20px;box-shadow:0 6px 0 #3e8a3e,0 10px 30px rgba(0,0,0,.18);display:block}
+#ctl{display:flex;gap:12px;justify-content:center;align-items:center;padding:10px 12px 14px}
+.big{height:76px;min-width:76px;border-radius:24px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:22px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.18)}
+.big svg.i{width:36px;height:36px}
+#go{background:var(--go);color:#fff;min-width:150px;font-size:28px}
+#go.stop{background:var(--red)}
+#help.glow{animation:glow 1s ease-in-out infinite alternate}
+@keyframes glow{from{background:#fff}to{background:var(--sun)}}
+@media (orientation:landscape) and (min-width:700px){
+ #main{flex-direction:row}
+ #ctl{flex-direction:column;padding:12px 18px 12px 0}
+ #go{min-width:130px;height:110px}
+}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;padding:8px 18px;border-radius:999px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#toast.on{opacity:1}
+</style>
+<div id="app">
+ <header>
+  <button class="round" id="home" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <div id="hd"><div id="lvl">Level 1</div><div id="task"></div></div>
+  <button class="round" id="snd" aria-label="Sound on or off"></button>
+ </header>
+ <div id="main">
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <div id="ctl">
+   <button class="big" id="clear" aria-label="Clear track"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
+   <button class="big" id="help" aria-label="Help me"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
+   <button class="big" id="go">GO!</button>
+  </div>
+ </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov.on{display:flex}
+#title{background:linear-gradient(#7fd0ff 0,#c4ecff 55%,#6fbf5f 55%);flex-direction:column;gap:18px;text-align:center}
+#title h1{margin:0;font-size:clamp(40px,9vw,72px);line-height:1.05;color:var(--deep);font-weight:700}
+#title p{margin:0;font-size:20px}
+#tcv{width:min(560px,92vw);height:150px}
+.row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.pill{height:72px;padding:0 34px;border-radius:999px;font-weight:700;font-size:26px;background:var(--go);color:#fff;box-shadow:0 6px 0 #1f7a33}
+.pill.alt{background:#fff;color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.pill.blue{background:#1e7be5;box-shadow:0 6px 0 #0e4a8f}
+.pill.sm{height:56px;font-size:20px;padding:0 26px}
+.sg{height:56px;min-width:76px;padding:0 18px;border-radius:16px;background:#e8f5ff;font-weight:700;font-size:22px}
+.sg.on{background:var(--deep);color:#fff}
+.opt{margin:14px 0}.opt b{display:block;margin-bottom:8px;font-size:18px}.opt small{display:block;color:#5d7186;font-size:15px;margin-top:8px}
+.fld{display:block;text-align:left;margin:12px 0;font-weight:700}
+.fld input,.fld textarea{display:block;width:100%;margin-top:6px;font:inherit;font-size:18px;padding:10px 12px;border:2px solid #cfe0ee;border-radius:12px;-webkit-user-select:text;user-select:text;background:#fff;color:var(--ink)}
+.card p.note{font-size:15px;color:#4a6076;margin-top:4px}
+.pill:active{transform:translateY(3px)}
+.card{background:#fff;border-radius:28px;padding:22px;max-width:520px;width:100%;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dim{background:rgba(10,30,50,.45)}
+.card h2{margin:4px 0 6px;font-size:34px;line-height:1.1}
+.card p{margin:0 0 16px;font-size:20px}
+.stars{display:flex;justify-content:center;gap:6px;margin:6px 0 14px}
+.stars svg{width:64px;height:64px}
+#lvlgrid{max-height:62vh;overflow-y:auto;padding:4px;text-align:left}
+.lg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px;margin-bottom:8px}
+.sh{margin:14px 0 8px;font-size:22px}
+.lk{margin:0 0 8px;color:#6b7c8f;font-size:17px}
+.lb{height:84px;border-radius:20px;background:#e8f5ff;font-weight:700;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lb small{font-size:14px;color:#e0a800;letter-spacing:1px}
+.lb.cur{background:var(--sun)}
+.lb[disabled]{opacity:.35}
+</style>
+<div class="ov on" id="title">
+ <h1 id="ttl">My Railway</h1>
+ <canvas id="tcv"></canvas>
+ <p>Build the track. Get everyone home!</p>
+ <div class="row">
+  <button class="pill" id="play">Puzzles</button>
+  <button class="pill blue" id="learnb">ABC 123</button>
+ </div>
+ <div class="row">
+  <button class="pill alt sm" id="pick">Levels</button>
+  <button class="pill alt sm" id="namesb">Names</button>
+ </div>
+</div>
+<div class="ov dim" id="levels"><div class="card"><h2 id="lvh">Pick a level</h2><div id="lvlgrid"></div><div class="row" style="margin-top:16px"><button class="pill alt" id="lvclose">Back</button></div></div></div>
+<div class="ov dim" id="modal"><div class="card" id="mcard"></div></div>
+
+<script>
+{
+//#LOGIC-START
+const PALETTE=[
+ {c:'#e53935',d:'#9b1c1c',l:'#ffb4ac'},{c:'#8e44ad',d:'#5b2172',l:'#dcb8ee'},{c:'#1e7be5',d:'#0e4a8f',l:'#a8cff8'},
+ {c:'#f2b705',d:'#a37a00',l:'#ffe58a'},{c:'#ec407a',d:'#a3164a',l:'#f9c3d6'},{c:'#f57c00',d:'#a34f00',l:'#ffcf99'},
+ {c:'#00a19a',d:'#005f5a',l:'#9fe5df'},{c:'#4fc3f7',d:'#0277bd',l:'#c9ecfc'},{c:'#8d5a3b',d:'#5a3520',l:'#d9b9a0'},
+ {c:'#b388ff',d:'#6a3fc4',l:'#e3d4ff'},{c:'#283593',d:'#141c5c',l:'#a9b2e8'},{c:'#607d8b',d:'#37474f',l:'#c5d3da'},
+ {c:'#f4f4f4',d:'#7a7a7a',l:'#ffffff'}
+];
+// Built-in engine names. Real names are typed in on the Names screen and stay on the device.
+const DEFAULT_NAMES=['Puffer','Rosie','Bolt','Daisy','Hugo','Ivy','Marigold','Clover','Ziggy','Juniper','Kit','Otto','Nell'];
+const isWhite=f=>f&&f.c==='#f4f4f4';
+const CARG=.62;   // gap between carriages, in squares
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const GROUPS=['BDPR','MNW','EF','OQCG','ILT','UV','KX','SZ','HN'];
+const LGROUPS=['BDPQ','MNUWH','ILJT','CEO','FT','VWY','AG','SZ'];   // look-alikes in lower case
+function labelPool(L){
+ const nums=Array.from({length:L.max||10},(_,i)=>String(i+1));
+ return L.what==='numbers'?nums:L.what==='both'?LETTERS.concat(nums):LETTERS.slice();
+}
+const isNum=x=>/^\d+$/.test(x);
+// How a letter/number shows on the train and on its station. lcase: 'lower' | 'upper' | 'mix'
+function views(x,L,l,r){
+ if(isNum(x))return {tr:x,st:L.dots&&+x<=10?{dots:+x}:{t:x}};
+ const lo=x.toLowerCase();
+ if(L.lcase==='upper')return {tr:x,st:{t:x}};
+ if(L.lcase!=='mix')return {tr:lo,st:{t:lo}};
+ const cross=r()<Math.min(.7,Math.max(0,(l-4)*.05));   // mix: same case first, then more big-to-small pairs
+ if(cross)return r()<.5?{tr:x,st:{t:lo}}:{tr:lo,st:{t:x}};
+ return r()<.5?{tr:x,st:{t:x}}:{tr:lo,st:{t:lo}};
+}
+function confusable(x,r,used,pool,lower){
+ let c=[];
+ if(isNum(x)){const n=+x;c=[n-1,n+1,n+10,n-10,+String(n).split('').reverse().join(''),n===6?9:n===9?6:0].map(String)}
+ else for(const g of (lower?LGROUPS:GROUPS))if(g.includes(x))c.push(...g.split(''));
+ c=c.filter(v=>!used.has(v)&&pool.includes(v));
+ if(c.length&&r()<.6)return c[Math.floor(r()*c.length)];
+ const rest=pool.filter(v=>!used.has(v));return rest[Math.floor(r()*rest.length)];
+}
+function makeDescs(r,n,G,nd,l){
+ const cols=shuffle(PALETTE.map((_,i)=>i),r);
+ if(G&&G.learn){
+  const pool=labelPool(G.learn),labs=shuffle(pool.slice(),r).slice(0,n),used=new Set(labs),dec=[];
+  const trains=labs.map((x,i)=>{const v=views(x,G.learn,l||1,r);return {...PALETTE[cols[i%cols.length]],name:x,title:'Train '+v.tr,badge:v.tr,st:v.st,say:x,learn:1}});
+  for(let k=0;k<nd;k++){
+   const pair=trains[k%n],lowSt=!!(pair.st.t&&pair.st.t!==pair.st.t.toUpperCase());
+   const x=confusable(labs[k%n],r,used,pool,lowSt);if(x===undefined)break;used.add(x);
+   let st;if(isNum(x))st=views(x,G.learn,l||1,r).st;else st={t:lowSt?x.toLowerCase():x};
+   dec.push({st,say:x});
+  }
+  return {trains,dec};
+ }
+ const roster=(G&&G.roster)?G.roster.slice():[];
+ const me=G&&G.me&&roster.includes(G.me)?G.me:null;
+ const order=shuffle(roster.filter(x=>x!==me),r);if(me)order.unshift(me);
+ const extra=shuffle(DEFAULT_NAMES.filter(x=>!roster.includes(x)),r);
+ const up=x=>x[0].toUpperCase(),pick=[];
+ // their own names first, preferring different first letters, then built-in names to fill up
+ const add=(list,distinct)=>{for(const nm of list)if(pick.length<n&&!pick.includes(nm)&&(!distinct||!pick.some(q=>up(q)===up(nm))))pick.push(nm)};
+ add(order,true);add(order,false);add(extra,true);add(extra,false);
+ const trains=pick.map((nm,i)=>({...PALETTE[cols[i%cols.length]],name:nm,title:nm+"'s train",badge:nm,say:nm}));
+ trains.forEach(t=>{let k=1;while(k<3&&trains.some(o=>o!==t&&o.name.slice(0,k).toUpperCase()===t.name.slice(0,k).toUpperCase()))k++;t.st={t:t.name[0].toUpperCase()+t.name.slice(1,k).toLowerCase()}});
+ return {trains,dec:[]};
+}
+
+const PIRATE={name:'Pirates!',badge:'Pirates!',c:'#2b2b2b',d:'#c62828',l:'#5c5c5c',pirate:true};
+const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups'];
+const DX=[0,1,0,-1],DY=[-1,0,1,0];
+const opp=d=>(d+2)%4;
+function rngOf(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function dirBetween(a,b){for(let d=0;d<4;d++)if(a.x+DX[d]===b.x&&a.y+DY[d]===b.y)return d;return -1}
+const sameSet=(a,b)=>a.length===b.length&&a.every(d=>b.includes(d));
+const rotConns=(sh,rt)=>(sh==='s'?[0,2]:[0,1]).map(d=>(d+rt)%4);
+function exitFor(c,e){
+ if(c.t==='cross')return opp(e);
+ if(c.t==='switch'){if(e===c.trunk)return c.br[c.sel];if(c.br.includes(e))return c.trunk;return null}
+ const k=c.conns;if(!k.includes(e))return null;if(k.length===1)return -1;if(k.length===2)return k[0]===e?k[1]:k[0];return null;
+}
+
+// Stage 1: draw only (gentle ramp for a 4-year-old)
+function params1(n){
+ const size=n<=4?4:n<=10?5:6;
+ const trains=n<14?1:2;
+ const total=Math.max(2,Math.round(size*size*(0.16+n*0.005)));
+ let fixedFrac=Math.max(0.1,0.62-n*0.02);if(n===14||n===15)fixedFrac+=0.2;
+ return {size,trains,L:Math.max(2,Math.round(total/trains)),fixedFrac,obstacleFrac:Math.min(0.5,0.15+n*0.011),gems:Math.min(1+Math.floor(n/5),4)};
+}
+function cfg(s,l){
+ const base={rotFrac:0,switches:0,decoyRot:0,crossing:false,pirate:false,pirateSpeed:.6,maxCars:1,pirateCars:1};
+ if(s===0){ // learning game: match lettered / numbered trains to their stations
+  const trains=l<=4?1:l<=12?2:l<=24?3:4;
+  const size=trains===1?(l<=2?4:5):trains===2?6:trains===3?7:8;
+  const total=Math.round(size*size*(.2+Math.min(l,40)*.004));
+  return {...base,size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(0,.2-l*.01),rotFrac:l<10?0:Math.min(.4,(l-9)*.03),
+   maxCars:l>=12?2:1,obstacleFrac:Math.min(.4,.1+l*.01),gems:Math.min(1+Math.floor(l/5),4),decoys:trains===1?(l<=1?1:2):Math.min(2,1+Math.floor(l/10))};
+ }
+ if(s===6){ // Grown-ups: long winding routes that cross themselves; every gem must be collected
+  const size=l<=6?8:9,trains=l<=4?1:l<=12?2:3,k=l%4;
+  return {...base,size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?.42:trains===2?.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
+   switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,pirateSpeed:.85};
+ }
+ if(s===1)return {...base,...params1(l),maxCars:l>=10?2:1};
+ if(s===2){const size=l<=5?5:l<=12?6:7,trains=l<11?1:2,total=Math.max(3,Math.round(size*size*(0.2+l*0.006)));
+  return {...base,size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.013),rotFrac:Math.min(.85,.4+l*.025),switches:l<4?0:l<12?1:2,decoyRot:l<8?0:Math.floor(l/5),maxCars:2,obstacleFrac:Math.min(.6,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5)}}
+ if(s===3){const size=l<=8?6:7;
+  return {...base,size,trains:l<13?2:3,crossing:true,maxCars:l>=8?3:2,L:Math.min(size+3,4+Math.floor(l/3)),fixedFrac:Math.max(.08,.45-l*.02),rotFrac:Math.min(.5,.1+l*.02),switches:l<10?0:1,obstacleFrac:Math.min(.55,.15+l*.01),gems:Math.min(2+Math.floor(l/5),5)}}
+ if(s===4){const size=l<=10?7:8;
+  return {...base,size,trains:l<11?1:2,pirate:true,maxCars:3,pirateCars:l>10?2:1,pirateSpeed:Math.min(.9,.55+l*.017),L:Math.min(size+4,5+Math.floor(l/3)),fixedFrac:Math.max(.08,.4-l*.016),rotFrac:Math.min(.5,.15+l*.017),switches:l<8?0:1,obstacleFrac:Math.min(.5,.12+l*.01),gems:Math.min(2+Math.floor(l/5),5)}}
+ // Stage 5: endless mix, keeps getting harder
+ const k=l%3,size=Math.min(8,6+Math.floor(l/8)),h=Math.min(1,l/40);
+ const c={...base,maxCars:3,pirateCars:2,size,fixedFrac:Math.max(.03,.15-h*.12),rotFrac:.45+h*.3,switches:1+Math.floor(h*2),obstacleFrac:.3+h*.3,gems:Math.min(3+Math.floor(l/6),6),decoyRot:2+Math.floor(h*4)};
+ if(k===1)return {...c,trains:l>20?3:2,crossing:true,L:Math.min(size+3,6+Math.floor(l/6))};
+ if(k===2)return {...c,size:Math.max(7,size),trains:l>15?2:1,pirate:true,pirateSpeed:Math.min(1,.7+h*.3),L:Math.min(size+4,7+Math.floor(l/6))};
+ const tr=Math.min(3,2+Math.floor(l/12));
+ return {...c,trains:tr,L:Math.max(4,Math.round(size*size*(.25+h*.15)/tr))};
+}
+
+// Self-avoiding random walk. With opts.loop it may hop straight across the pirate loop.
+function walk(r,size,used,path,target,opts){
+ const K=(x,y)=>y*size+x,inb=(x,y)=>x>=0&&y>=0&&x<size&&y<size;
+ const loop=opts&&opts.loop,minCross=(opts&&opts.minCross)||0,self=opts&&opts.selfCross;
+ let budget=self?6000:3000,nc=0;
+ const pidx=new Map();path.forEach((q,i)=>pidx.set(K(q.x,q.y),i));const crossed=new Set();
+ const rec=pd=>{
+  if(path.length===target)return nc>=minCross;
+  if(path.length>target||--budget<0)return false;
+  const c=path[path.length-1],order=shuffle([0,1,2,3],r);
+  if(pd>=0&&r()<0.35){order.splice(order.indexOf(pd),1);order.unshift(pd)}
+  if(self&&r()<.7)order.sort((a,b)=>(pidx.has(K(c.x+DX[b],c.y+DY[b]))?1:0)-(pidx.has(K(c.x+DX[a],c.y+DY[a]))?1:0));
+  for(const d of order){
+   const nx=c.x+DX[d],ny=c.y+DY[d];if(!inb(nx,ny))continue;
+   const k=K(nx,ny);
+   if(loop&&loop.has(k)){
+    const ax=loop.get(k);
+    if(ax==='c'||used.has(k)||c.bey||path.length<2||path.length+2>=target)continue;
+    if((ax==='h')!==(d===0||d===2))continue;
+    const bx=nx+DX[d],by=ny+DY[d],bk=K(bx,by);
+    if(!inb(bx,by)||used.has(bk)||loop.has(bk))continue;
+    used.add(k);used.add(bk);path.push({x:nx,y:ny,cr:1},{x:bx,y:by,bey:1});pidx.set(bk,path.length-1);nc++;
+    if(rec(d))return true;
+    path.pop();path.pop();used.delete(k);used.delete(bk);pidx.delete(bk);nc--;
+   }else if(self&&pidx.has(k)&&!crossed.has(k)){
+    const q=pidx.get(k),Q=path[q];
+    if(q<1||q>=path.length-1||Q.cr||Q.self||path.length+2>=target)continue;
+    const a=dirBetween(path[q-1],Q);if(a!==dirBetween(Q,path[q+1])||a===d||a===opp(d))continue;
+    const bx=nx+DX[d],by=ny+DY[d],bk=K(bx,by);
+    if(!inb(bx,by)||used.has(bk)||(loop&&loop.has(bk)))continue;
+    crossed.add(k);used.add(bk);path.push({x:nx,y:ny,cr:1,self:1},{x:bx,y:by,bey:1});pidx.set(bk,path.length-1);
+    if(rec(d))return true;
+    path.pop();path.pop();crossed.delete(k);used.delete(bk);pidx.delete(bk);
+   }else{
+    if(used.has(k))continue;
+    used.add(k);path.push({x:nx,y:ny});pidx.set(k,path.length-1);
+    if(rec(d))return true;
+    path.pop();used.delete(k);pidx.delete(k);
+   }
+   if(budget<0)return false;
+  }
+  return false;
+ };
+ return rec(path.length>1?dirBetween(path[path.length-2],path[path.length-1]):-1);
+}
+function makePath(r,size,occ,L,opts){
+ const inb=(x,y)=>x>=0&&y>=0&&x<size&&y<size,K=(x,y)=>y*size+x,loop=opts&&opts.loop;
+ for(let at=0;at<80;at++){
+  const e=Math.floor(r()*4),k=Math.floor(r()*size);
+  let sx,sy,dir;
+  if(e===0){sx=k;sy=0;dir=2}else if(e===1){sx=size-1;sy=k;dir=3}else if(e===2){sx=k;sy=size-1;dir=0}else{sx=0;sy=k;dir=1}
+  const fx=sx+DX[dir],fy=sy+DY[dir];
+  if(occ.has(K(sx,sy))||!inb(fx,fy)||occ.has(K(fx,fy)))continue;
+  if(loop&&(loop.has(K(sx,sy))||loop.has(K(fx,fy))))continue;
+  const used=new Set(occ);used.add(K(sx,sy));used.add(K(fx,fy));
+  const path=[{x:sx,y:sy},{x:fx,y:fy}];
+  if(!walk(r,size,used,path,L+2,opts))continue;
+  const st=path[path.length-1];
+  if(L>2&&Math.abs(st.x-fx)+Math.abs(st.y-fy)===1)continue;
+  return {depot:path[0],dir,path};
+ }
+ return null;
+}
+// Two trains whose tracks cross; timed so they WILL bump unless one waits at its red light.
+function makeCrossPair(r,size,occ,LA){
+ const K=(x,y)=>y*size+x,inb=(x,y)=>x>=0&&y>=0&&x<size&&y<size;
+ for(let at=0;at<25;at++){
+  const A=makePath(r,size,occ,LA,null);if(!A)return null;
+  const P=A.path,base=new Set(occ);P.forEach(c=>base.add(K(c.x,c.y)));
+  const cands=[];for(let i=2;i<P.length-2;i++)if(dirBetween(P[i-1],P[i])===dirBetween(P[i],P[i+1]))cands.push(i);
+  shuffle(cands,r);
+  for(const i of cands){
+   const X=P[i],ax=dirBetween(P[i-1],X);let s1=(ax+1)%4;if(r()<.5)s1=opp(s1);
+   const N1={x:X.x+DX[s1],y:X.y+DY[s1]},N2={x:X.x-DX[s1],y:X.y-DY[s1]};
+   if(!inb(N1.x,N1.y)||!inb(N2.x,N2.y)||base.has(K(N1.x,N1.y))||base.has(K(N2.x,N2.y)))continue;
+   const a=Math.max(1,i-2+Math.floor(r()*3)),b=2+Math.floor(r()*3);
+   const u=new Set(base);u.add(K(N1.x,N1.y));u.add(K(N2.x,N2.y));
+   const w1=[N1];if(!walk(r,size,u,w1,a+1,null))continue;
+   const w2=[N2];if(!walk(r,size,u,w2,b+1,null))continue;
+   const D=w1[a],path=[D,...w1.slice(0,a).reverse(),{x:X.x,y:X.y},...w2];
+   return {A,B:{depot:D,dir:dirBetween(D,path[1]),path},xA:i,xB:a+1,sigB:a};
+  }
+ }
+ return null;
+}
+
+function genLevel(s,l,G){
+ const p=cfg(s,l);
+ for(let tries=0;tries<400;tries++){
+  const r=rngOf(((s*1000+l)*2654435761^(tries*40503+977))>>>0);
+  const size=p.size,K=(x,y)=>y*size+x,Lc=Math.max(3,p.L-Math.floor(tries/60));
+  const occ=new Set(),routes=[],add=c=>occ.add(K(c.x,c.y));
+  let loop=null,loopMap=null,pair=null,ok=true;
+  if(p.pirate){
+   const w=3+Math.floor(r()*Math.max(1,size-5)),h=3+Math.floor(r()*Math.max(1,size-5));
+   const x0=1+Math.floor(r()*(size-w-1)),y0=1+Math.floor(r()*(size-h-1));
+   loop=[];
+   for(let x=x0;x<x0+w;x++)loop.push({x,y:y0});
+   for(let y=y0+1;y<y0+h;y++)loop.push({x:x0+w-1,y});
+   for(let x=x0+w-2;x>=x0;x--)loop.push({x,y:y0+h-1});
+   for(let y=y0+h-2;y>y0;y--)loop.push({x:x0,y});
+   loopMap=new Map();const n=loop.length;
+   loop.forEach((c,i)=>{const a=dirBetween(c,loop[(i-1+n)%n]),b=dirBetween(c,loop[(i+1)%n]);c.conns=[a,b];loopMap.set(K(c.x,c.y),a===opp(b)?(a===1||a===3?'h':'v'):'c')});
+  }
+  if(p.crossing){pair=makeCrossPair(r,size,occ,Lc);if(!pair)continue;routes.push(pair.A,pair.B);pair.A.path.forEach(add);pair.B.path.forEach(add)}
+  while(routes.length<p.trains){
+   const opts=loopMap||p.selfCross?{loop:loopMap,minCross:loopMap&&routes.length===0?1:0,selfCross:p.selfCross}:null;
+   let res=null;for(let L=Lc;L>=3&&!res;L--)res=makePath(r,size,occ,L,opts);
+   if(!res){ok=false;break}
+   res.path.forEach(add);routes.push(res);
+  }
+  if(!ok)continue;
+  const descs=makeDescs(r,routes.length,G,p.decoys||0,l),pick=descs.trains;
+  const cells=[];
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)cells.push({x,y,t:'empty',conns:[],gem:false,sol:null,deco:r()});
+  const at=(x,y)=>x>=0&&y>=0&&x<size&&y<size?cells[K(x,y)]:null;
+  if(loop)loop.forEach(c=>{const z=at(c.x,c.y);z.t='ploop';z.conns=c.conns.slice()});
+  // pass 1: depots, stations, solution directions, crossings, signals
+  routes.forEach((rt,i)=>{
+   const P=rt.path,L=P.length-2;
+   const dp=at(P[0].x,P[0].y);dp.t='depot';dp.train=i;dp.dir=rt.dir;
+   const st=at(P[L+1].x,P[L+1].y);st.t='station';st.train=i;st.lab=pick[i].st;st.say=pick[i].say;
+   const sig=[];
+   for(let j=1;j<=L;j++){
+    const c=at(P[j].x,P[j].y);
+    const isX=P[j].self||c.t==='ploop'||c.t==='cross'||(pair&&((i===0&&j===pair.xA)||(i===1&&j===pair.xB)));
+    if(isX){if(c.t==='ploop'){c.pl=c.conns.slice();sig.push(j-1)}c.t='cross';c.conns=[0,1,2,3];c.sol=null;continue}
+    c.sol=[dirBetween(P[j],P[j-1]),dirBetween(P[j],P[j+1])];c.route=i;
+   }
+   if(pair&&i===1)sig.push(pair.sigB);
+   for(const j of sig){const c=at(P[j].x,P[j].y);if(c.t==='cross'||!c.sol)continue;c.t='fixed';c.conns=c.sol.slice();c.signal={red:true}}
+  });
+  // pass 2: which squares are drawn, spun, switched or bolted down
+  routes.forEach((rt,i)=>{
+   const P=rt.path,L=P.length-2,free=[];
+   for(let j=1;j<=L;j++){const c=at(P[j].x,P[j].y);if(c.t==='empty'&&c.sol)free.push(c)}
+   shuffle(free,r);
+   const nsw=Math.floor(p.switches/routes.length)+(i<p.switches%routes.length?1:0);
+   let inter=0;
+   for(let k=0;k<nsw;k++){
+    for(let q=0;q<free.length;q++){
+     const c=free[q],e=c.sol[0],x=c.sol[1];
+     const sides=[0,1,2,3].filter(d=>{if(d===e||d===x)return false;const nb=at(c.x+DX[d],c.y+DY[d]);return nb&&nb.t!=='station'&&nb.t!=='depot'});
+     if(!sides.length)continue;
+     const b=sides[Math.floor(r()*sides.length)];
+     c.t='switch';c.trunk=e;c.br=shuffle([x,b],r);c.solSel=c.br.indexOf(x);c.sel=1-c.solSel;c.conns=[];
+     free.splice(q,1);inter++;break;
+    }
+   }
+   const nr=Math.min(free.length,Math.round(L*p.rotFrac));
+   for(let k=0;k<nr;k++){const c=free.shift();c.t='rot';c.shape=c.sol[0]===opp(c.sol[1])?'s':'c';
+    for(let rt2=0;rt2<4;rt2++)if(sameSet(rotConns(c.shape,rt2),c.sol)){c.rotSol=rt2;break}
+    c.rot=(c.rotSol+(c.shape==='s'?1:1+Math.floor(r()*3)))%4;c.conns=rotConns(c.shape,c.rot);inter++}
+   let nf=Math.round(L*p.fixedFrac);
+   if(inter+free.length-nf<1)nf=free.length-1;
+   for(let k=0;k<nf&&free.length;k++){const c=free.shift();c.t='fixed';c.conns=c.sol.slice()}
+  });
+  let cand=shuffle(cells.filter(c=>c.sol&&(c.t==='empty'||c.t==='rot')),r);
+  if(cand.length<p.gems)cand=cand.concat(shuffle(cells.filter(c=>c.sol&&c.t==='fixed'&&!c.signal),r));
+  cand=cand.filter(c=>c.t!=='cross');
+  const ng=p.gemFrac?Math.max(3,Math.min(cand.length,Math.round(cand.length*p.gemFrac))):Math.min(p.gems,cand.length);for(let k=0;k<ng;k++)cand[k].gem=true;
+  // decoy stations (learning game): about as far from a shed as the real station
+  descs.dec.forEach((dd,k)=>{
+   const P=routes[k%routes.length].path,st=P[P.length-1],dp=P[0],want=Math.abs(st.x-dp.x)+Math.abs(st.y-dp.y);
+   let best=null,bs=1e9;
+   for(const c of cells){if(c.t!=='empty'||c.sol)continue;const sc=Math.abs(Math.abs(c.x-dp.x)+Math.abs(c.y-dp.y)-want)+r()*2.5;if(sc<bs){bs=sc;best=c}}
+   if(best){best.t='station';best.train=-1;best.lab=dd.st;best.say=dd.say}
+  });
+  const free=shuffle(cells.filter(c=>c.t==='empty'&&!c.sol),r);
+  const no=Math.round(free.length*p.obstacleFrac);
+  for(let k=0;k<no;k++){free[k].t='ob';free[k].ob=Math.floor(r()*5)}
+  for(let k=no;k<Math.min(free.length,no+p.decoyRot);k++){const c=free[k];c.t='rot';c.shape=r()<.5?'s':'c';c.rot=Math.floor(r()*4);c.conns=rotConns(c.shape,c.rot)}
+  // train lengths: a longer train must never park or wait with a carriage on a crossing other trains use
+  const r2=rngOf(((s*1000+l)*97+13)>>>0),isCr=q=>at(q.x,q.y).t==='cross';
+  const cars=routes.map(rt=>{
+   const P=rt.path,L=P.length-2;
+   for(let n=1+Math.floor(r2()*p.maxCars);n>1;n--){
+    let ok=true;
+    for(let k=1;k<=n&&ok;k++){const ix=Math.floor(L+1.5-CARG*k);if(ix>=1&&isCr(P[ix]))ok=false}
+    for(let j=1;j<=L&&ok;j++)if(at(P[j].x,P[j].y).signal)for(let k=1;k<=n&&ok;k++){const ix=Math.floor(j-.001-CARG*k);if(ix>=1&&isCr(P[ix]))ok=false}
+    if(ok)return n;
+   }
+   return 1;
+  });
+  return {s,l,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
+   trains:routes.map((x,i)=>({friend:pick[i],cars:cars[i],depot:x.depot,dir:x.dir,station:x.path[x.path.length-1]})),
+   pirates:loop?[{loop:loop.map(c=>({x:c.x,y:c.y})),start:Math.floor(r()*loop.length),cars:p.pirateCars}]:[]};
+ }
+ return null;
+}
+//#LOGIC-END
+
+/* ---------- state ---------- */
+const SAVE_KEY='finleys-railway-v2';
+let save={prog:{1:1},stars:{},muted:false,seen:{},all:false,cur:null,learn:{what:'letters',max:10,lcase:'lower',dots:false}};
+try{
+ const s=JSON.parse(localStorage.getItem(SAVE_KEY));
+ if(s&&s.prog)save=Object.assign(save,s);
+ else{const o=JSON.parse(localStorage.getItem('finleys-railway-v1'));
+  if(o&&o.unlocked){save.prog[1]=Math.min(21,o.unlocked);for(const k in o.stars||{})if(+k<=20)save.stars['1-'+k]=o.stars[k];save.muted=!!o.muted}}
+}catch(e){}
+if(save.learn&&'tricky' in save.learn){save.learn.lcase=save.learn.tricky?'mix':'lower';save.learn.dots=!!save.learn.tricky;delete save.learn.tricky}
+save.learn=Object.assign({what:'letters',max:10,lcase:'lower',dots:false},save.learn);
+const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+const prog=s=>save.prog[s]||1;
+const stageOpen=s=>s<=1||s===6||save.all||prog(s-1)>20;
+const endless=s=>s===0||s===5||s===6;
+const levelOpen=(s,l)=>stageOpen(s)&&l>=1&&l<=prog(s)&&(endless(s)||l<=20);
+// Names live only in this browser's storage on this device. Nothing in this page sends data anywhere.
+const NAMES_KEY='my-railway-names';
+let names={me:'',friends:[]};
+try{const n=JSON.parse(localStorage.getItem(NAMES_KEY));if(n&&typeof n==='object')names={me:String(n.me||''),friends:Array.isArray(n.friends)?n.friends.map(String):[]}}catch(e){}
+const cleanName=s=>String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,14);
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function roster(){const a=[];for(const n of [names.me,...names.friends]){const c=cleanName(n);if(c&&!a.includes(c))a.push(c)}return a}
+const gameOpts=s=>({roster:roster(),me:cleanName(names.me)||null,learn:s===0?save.learn:null});
+function setTitle(){const me=cleanName(names.me),t=me?me+"'s Railway":'My Railway';$('ttl').textContent=t;document.title=t}
+
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let LV=null,mode='edit',runs=[],cs=60,dpr=1,fails=0,particles=[],hintFx=null,dragCell=null,dragLast=null,dragMoved=false,dragId=null,tNow=0,nagged=false;
+const cellAt=(x,y)=>LV&&x>=0&&y>=0&&x<LV.size&&y<LV.size?LV.cells[y*LV.size+x]:null;
+const drawable=c=>c&&c.t==='empty';
+function accepts(c,side){
+ if(!c)return false;
+ switch(c.t){case 'depot':return c.dir===side;case 'station':case 'rot':case 'cross':return true;
+  case 'switch':return side===c.trunk||c.br.includes(side);case 'fixed':case 'ploop':return c.conns.includes(side)}
+ return false;
+}
+
+/* ---------- sound ---------- */
+let AC=null;
+function ac(){if(save.muted)return null;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+function tone(f,dur,type='triangle',vol=.12,when=0,f2=null){const a=ac();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05)}
+const sfx={
+ click(){tone(520+Math.random()*80,.07,'triangle',.08)},
+ turn(){tone(660,.06,'triangle',.09);tone(880,.07,'triangle',.08,.05)},
+ points(){tone(330,.06,'square',.05);tone(495,.08,'square',.05,.06)},
+ light(red){tone(red?440:880,.12,'sine',.1)},
+ whistle(){tone(880,.35,'square',.05);tone(1046,.35,'square',.05);tone(880,.5,'square',.05,.42);tone(1046,.5,'square',.05,.42)},
+ gem(){tone(1318,.12,'sine',.12);tone(1760,.2,'sine',.12,.1)},
+ crash(){tone(220,.5,'sawtooth',.12,0,60);tone(140,.4,'square',.06,.05,50)},
+ arrive(){tone(784,.15,'sine',.1);tone(988,.25,'sine',.1,.12)},
+ win(){[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.13))},
+ nope(){tone(200,.12,'triangle',.06)}
+};
+function speak(t){if(save.muted||!t)return;try{const u=new SpeechSynthesisUtterance(String(t));u.lang='en-GB';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function drawSnd(){$('snd').innerHTML=save.muted?'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'}
+
+/* ---------- layout ---------- */
+function resize(){
+ if(!LV)return;
+ const st=$('stage'),w=st.clientWidth-20,h=st.clientHeight-20;
+ cs=Math.floor(Math.max(160,Math.min(w,h))/LV.size);
+ dpr=Math.min(window.devicePixelRatio||1,2.5);
+ const W=cs*LV.size;
+ cv.style.width=W+'px';cv.style.height=W+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(W*dpr);
+}
+window.addEventListener('resize',resize);
+
+/* ---------- level flow ---------- */
+const INTRO={
+ '2-1':['Spinning track','Tap the round pieces to turn them until the track joins up.'],
+ '2-4':['Points','Tap the points to change which way the train goes. The yellow arrow shows the way.'],
+ '3-1':['Traffic lights','Trains wait at a red light. Let the other train go past, then tap the light to make it green.'],
+ '4-1':['Pirate trains!','The pirate train never stops. Wait at the red light until it has gone by, then tap to go.'],
+ '5-1':['Super Mix','Everything all together, and the levels never run out.'],
+ '6-1':['Grown-ups','Harder puzzles in the spirit of the classic rail maze games. Every gem must be collected before the trains get home, routes cross over themselves, and each use of Help costs a star.'],
+ '0-1':['Matching trains','Take each train to the station with the same letter or number. Some stations are tricksters! Tap a train or a station to hear it.']
+};
+function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
+function loadLevel(s,l,quiet){
+ LV=genLevel(s,l,gameOpts(s));mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ if(s>=1&&s<=5)save.cur={s,l};persist();
+ $('lvl').textContent=s===0?`ABC 123 · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${s} · Level ${l}`;
+ const ns=LV.trains.map(t=>t.friend.name);
+ $('task').textContent=s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${ns[0]}'s train home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'');
+ if(LV.expert)$('task').textContent='Collect every gem and get everyone home';
+ $('help').classList.remove('glow');
+ closeModal();setGo();resize();
+ const key=s+'-'+l;
+ if(quiet){}
+ else if(INTRO[key]&&!save.seen[key]){save.seen[key]=1;persist();showModal(`<h2>${INTRO[key][0]}</h2><p>${INTRO[key][1]}</p><div class="row"><button class="pill" data-a="ok">OK!</button></div>`)}
+ else if(s===1&&l<=2)toast('Draw track with your finger from the shed to the station');
+}
+function setGo(){const g=$('go');if(mode==='edit'){g.textContent='GO!';g.classList.remove('stop')}else{g.textContent='STOP';g.classList.add('stop')}}
+let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
+
+/* ---------- input ---------- */
+function connect(A,B){
+ if(!A||!B)return;const d=dirBetween(A,B);if(d<0)return;
+ if(A.t==='ob'||B.t==='ob')return;
+ if(!(drawable(A)||accepts(A,d)))return;
+ if(!(drawable(B)||accepts(B,opp(d))))return;
+ let ch=false;
+ if(drawable(A))ch=addConn(A,d)||ch;
+ if(drawable(B))ch=addConn(B,opp(d))||ch;
+ if(ch)sfx.click();
+}
+function addConn(c,d){
+ const i=c.conns.indexOf(d);
+ if(i>=0){c.conns.splice(i,1);c.conns.push(d);return false}
+ c.conns.push(d);
+ if(c.conns.length>2){const old=c.conns.shift(),nb=cellAt(c.x+DX[old],c.y+DY[old]);if(drawable(nb)){const j=nb.conns.indexOf(opp(old));if(j>=0)nb.conns.splice(j,1)}}
+ return true;
+}
+function clearCell(c){
+ for(const d of c.conns){const nb=cellAt(c.x+DX[d],c.y+DY[d]);if(drawable(nb)){const j=nb.conns.indexOf(opp(d));if(j>=0)nb.conns.splice(j,1)}}
+ c.conns=[];
+}
+const busy=c=>runs.some(o=>occupies(o,c.x,c.y));
+function tapCell(c){
+ if(c.t==='depot'){speak(LV.trains[c.train].friend.say);return true}
+ if(c.t==='station'){speak(c.say);return true}
+ const tr=runs.find(o=>!o.pirate&&o.state!=='idle'&&occupies(o,c.x,c.y));
+ if(tr&&!c.signal&&c.t!=='rot'&&c.t!=='switch'){speak(LV.trains[tr.i].friend.say);return true}
+ if(c.signal){c.signal.red=!c.signal.red;sfx.light(c.signal.red);return true}
+ if(c.t==='rot'){if(busy(c)){sfx.nope();return true}c.rot=(c.rot+1)%4;c.conns=rotConns(c.shape,c.rot);c.anim=1;sfx.turn();return true}
+ if(c.t==='switch'){if(busy(c)){sfx.nope();return true}c.sel=1-c.sel;sfx.points();return true}
+ return false;
+}
+function evCell(e,strict){
+ const r=cv.getBoundingClientRect(),fx=(e.clientX-r.left)/cs,fy=(e.clientY-r.top)/cs;
+ const x=Math.floor(fx),y=Math.floor(fy),c=cellAt(x,y);
+ if(!c)return null;
+ if(strict&&(Math.abs(fx-x-.5)>.42||Math.abs(fy-y-.5)>.42))return null;
+ return c;
+}
+cv.addEventListener('pointerdown',e=>{
+ ac();
+ if(mode==='crashed'||mode==='won')resetRun();
+ const c=evCell(e,false);if(!c)return;
+ dragId=e.pointerId;dragCell=c;dragMoved=false;dragLast=mode==='edit'?c:null;
+ try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ e.preventDefault();
+});
+cv.addEventListener('pointermove',e=>{
+ if(e.pointerId!==dragId||!dragLast||mode!=='edit')return;
+ const c=evCell(e,true);if(!c||c===dragLast)return;
+ let cur=dragLast,g=0;
+ while((cur.x!==c.x||cur.y!==c.y)&&g++<20){
+  const dx=c.x-cur.x,dy=c.y-cur.y,hz=Math.abs(dx)>=Math.abs(dy);
+  const nc=cellAt(cur.x+(hz?Math.sign(dx):0),cur.y+(hz?0:Math.sign(dy)));connect(cur,nc);cur=nc;
+ }
+ dragLast=cur;dragMoved=true;
+});
+function endDrag(e){
+ if(e.pointerId!==dragId)return;
+ const c=dragCell;
+ if(!dragMoved&&c&&!tapCell(c)&&mode==='edit'){
+  if(drawable(c)&&c.conns.length){clearCell(c);sfx.click()}
+  else if(c.t==='fixed'||c.t==='cross'||c.t==='ploop'){toast('That track is bolted down');sfx.nope()}
+ }
+ dragId=null;dragCell=null;dragLast=null;
+}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+
+/* ---------- running trains ---------- */
+const SPEED=1.6,CAR=.62;
+const OBN=['a tree','a big rock','the pond','the flowers','a sheep'];
+function makeRuns(state){
+ const out=LV.trains.map((t,i)=>({i,cars:t.cars||1,segs:[{x:t.depot.x,y:t.depot.y,entry:opp(t.dir),exit:t.dir}],s:.92,state,stopAt:null,puff:0,shake:0,waitCell:null,waitT:0}));
+ for(const p of LV.pirates){
+  const n=p.loop.length,L=p.loop,seg=i=>{const c=L[(i%n+n)%n];return{x:c.x,y:c.y,entry:dirBetween(c,L[((i-1)%n+n)%n]),exit:dirBetween(c,L[((i+1)%n+n)%n])}};
+  const pc=p.cars||1,segs=[];for(let k=pc;k>=0;k--)segs.push(seg(p.start-k));
+  out.push({pirate:true,cars:pc,segs,s:pc+.5,state,stopAt:null,puff:0,shake:0,waitCell:null});
+ }
+ return out;
+}
+function startRun(){
+ mode='run';nagged=false;
+ LV.cells.forEach(c=>c.got=false);
+ runs=makeRuns('run');
+ sfx.whistle();setGo();
+}
+function resetRun(){
+ mode='edit';runs=[];
+ LV.cells.forEach(c=>{c.got=false;if(c.signal)c.signal.red=true});
+ closeModal();setGo();
+}
+function occupies(o,x,y){
+ const e=o.segs[Math.min(o.segs.length-1,Math.floor(o.s))];if(e&&e.x===x&&e.y===y)return true;
+ for(let k=1;k<=(o.cars||1);k++){const ci=Math.floor(o.s-CAR*k);if(ci>=0){const c=o.segs[ci];if(c&&c.x===x&&c.y===y)return true}}
+ return false;
+}
+const tName=tr=>tr.pirate?'The pirate train':LV.trains[tr.i].friend.title;
+function advance(tr){
+ const last=tr.segs[tr.segs.length-1],nx=last.x+DX[last.exit],ny=last.y+DY[last.exit],entry=opp(last.exit);
+ const nm=tName(tr),c=cellAt(nx,ny),hold=()=>{tr.s=tr.segs.length-.001};
+ if(!c){hold();return crash(tr,`${nm} went off the edge!`)}
+ if(!tr.pirate&&tr.segs.length>LV.size*LV.size*3){hold();return crash(tr,`${nm} went round and round!`)}
+ if(!tr.pirate&&c.signal&&c.signal.red){hold();tr.waitCell=c;tr.waitT=0;return}
+ for(const o of runs)if(o!==tr&&occupies(o,nx,ny)){
+  hold();o.shake=1;
+  if(tr.pirate||o.pirate){const v=tr.pirate?o:tr;return crash(tr,`Arrr! The pirate train bumped into ${LV.trains[v.i].friend.title}!`)}
+  return crash(tr,'Bump! Two trains crashed!');
+ }
+ if(c.t==='ob'){hold();return crash(tr,`${nm} bumped into ${OBN[c.ob]}!`)}
+ if(c.t==='depot'){hold();return crash(tr,`${nm} bumped into a shed!`)}
+ if(c.t==='station'){
+  if(c.train!==tr.i){hold();const me=LV.trains[tr.i].friend;
+   if(LV.kind==='learn'){speak(c.say);return crash(tr,`Oops! That station is for ${c.say}. ${me.title} needs the ${me.say} station.`)}
+   return crash(tr,`Oops! That's ${LV.trains[c.train].friend.name}'s station!`)}
+  tr.segs.push({x:nx,y:ny,entry,exit:opp(entry)});tr.stopAt=tr.segs.length-1+.5;tr.onStop='arrive';return;
+ }
+ const ex=exitFor(c,entry);
+ if(ex===null){hold();return crash(tr,c.t==='empty'&&!c.conns.length?`${nm} ran out of track!`:`${nm} came off the rails!`)}
+ if(ex===-1){tr.segs.push({x:nx,y:ny,entry,exit:-1});tr.stopAt=tr.segs.length-1+.85;tr.onStop='dead';grab(c);return}
+ tr.segs.push({x:nx,y:ny,entry,exit:ex});
+ if(!tr.pirate)grab(c);
+}
+function grab(c){if(c.gem&&!c.got){c.got=true;sfx.gem();burst((c.x+.5)*cs,(c.y+.5)*cs,['#6ad1ff','#fff','#b388ff'],14)}}
+function crash(tr,msg){
+ if(mode!=='run')return;
+ mode='crashed';tr.state='crashed';tr.shake=1;runs.forEach(o=>{if(o.state==='run')o.state='stopped'});
+ sfx.crash();fails++;
+ const p=trainPos(tr,tr.s);burst(p.x,p.y,['#ffd23f','#ff7043','#fff'],18);
+ if(fails>=2)$('help').classList.add('glow');
+ setTimeout(()=>{if(mode==='crashed')showModal(`<h2>Oops!</h2><p>${esc(msg)}</p><div class="row"><button class="pill" data-a="retry">Try again</button></div>`)},1100);
+}
+function updateRuns(dt){
+ for(const tr of runs){
+  tr.shake=Math.max(0,tr.shake-dt*1.5);
+  if(tr.state!=='run')continue;
+  if(tr.waitCell){
+   if(tr.waitCell.signal.red){tr.waitT+=dt;if(tr.waitT>4&&!nagged){nagged=true;toast('Tap the red light when it is safe to go!')}continue}
+   tr.waitCell=null;
+  }
+  tr.s+=SPEED*(LV.expert?1.35:1)*(tr.pirate?LV.pirateSpeed:1)*dt;tr.puff+=dt;
+  if(tr.stopAt===null)while(tr.state==='run'&&!tr.waitCell&&tr.stopAt===null&&tr.s>=tr.segs.length)advance(tr);
+  if(tr.state==='run'&&tr.stopAt!==null&&tr.s>=tr.stopAt){
+   tr.s=tr.stopAt;
+   if(tr.onStop==='arrive'){tr.state='arrived';sfx.arrive();speak(LV.trains[tr.i].friend.say);const p=trainPos(tr,tr.s);burst(p.x,p.y,[LV.trains[tr.i].friend.c,'#fff','#ffd23f'],16)}
+   else crash(tr,`${tName(tr)} ran out of track!`);
+  }
+  if(tr.state==='run'&&!tr.waitCell&&tr.puff>.28){tr.puff=0;const p=trainPos(tr,tr.s),a=p.ang;particles.push({x:p.x+Math.cos(a)*cs*.1,y:p.y+Math.sin(a)*cs*.1,vx:(Math.random()-.5)*10,vy:-18,r:cs*.07,life:1,col:tr.pirate?'psmoke':'smoke'})}
+ }
+ if(mode==='run'&&runs.filter(t=>!t.pirate).every(t=>t.state==='arrived'))win();
+}
+function win(){
+ const got=LV.cells.filter(c=>c.got).length,tot=LV.gemsTotal;
+ if(LV.expert&&got<tot){mode='run';const t=runs.find(o=>!o.pirate);return crash(t,`Everyone got home, but ${tot-got} gem${tot-got>1?'s were':' was'} missed. Every gem must be collected!`)}
+ mode='won';
+ const stars=LV.expert?(!LV.hints?3:LV.hints<=2?2:1):!tot||got===tot?3:got>=tot/2?2:1;
+ const {s,l}=LV,key=s+'-'+l;
+ save.stars[key]=Math.max(save.stars[key]||0,stars);save.prog[s]=Math.max(prog(s),l+1);persist();
+ sfx.win();
+ for(let i=0;i<120;i++)particles.push({x:Math.random()*cs*LV.size,y:-10-Math.random()*cs*2,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:cs*.06,life:3,col:['#e53935','#ffd23f','#1e7be5','#2fb34a','#ec407a','#8e44ad'][i%6],rot:Math.random()*6,conf:1});
+ const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join('');
+ const stageDone=s>=1&&l===20&&s<5;
+ setTimeout(()=>{if(mode==='won')showModal(`<h2>${stageDone?'Stage complete!':'Hooray!'}</h2><p>${stageDone?`Stage ${s+1}, ${STAGES[s+1]}, is open!`:(s===0?(ns.length===1?'The train is':'All the trains are'):ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are')+' home!'}</p><div class="stars">${st}</div>${stars<3?`<p style="font-size:17px">${LV.expert?'Solve it without help for 3 stars':'Pick up all the gems for 3 stars'}</p>`:''}<div class="row"><button class="pill alt" data-a="again">Again</button><button class="pill" data-a="next">Next</button></div>`)},900);
+}
+function starSvg(on){return `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?'#ffc400':'#e3e7ec'}" stroke="${on?'#e0a000':'#c8ced6'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`}
+
+/* ---------- help ---------- */
+function needsFix(c){
+ if(c.t==='switch')return c.sel!==c.solSel;
+ if(!c.sol)return false;
+ if(c.t==='empty')return !(c.conns.length===2&&sameSet(c.conns,c.sol));
+ if(c.t==='rot')return !sameSet(c.conns,c.sol);
+ return false;
+}
+function hint(){
+ if(mode!=='edit')resetRun();
+ for(const P of LV.paths)for(let j=1;j<P.length-1;j++){
+  const c=cellAt(P[j].x,P[j].y);
+  if(!needsFix(c))continue;
+  if(c.t==='empty'){clearCell(c);c.conns=c.sol.slice();for(const d of c.sol){const nb=cellAt(c.x+DX[d],c.y+DY[d]);if(drawable(nb)&&!nb.conns.includes(opp(d)))addConn(nb,opp(d))}}
+  else if(c.t==='rot'){c.rot=c.rotSol;c.conns=rotConns(c.shape,c.rot);c.anim=1}
+  else if(c.t==='switch')c.sel=c.solSel;
+  hintFx={c,t:1.6};sfx.gem();LV.hints=(LV.hints||0)+1;$('help').classList.remove('glow');return;
+ }
+ toast(LV.cells.some(c=>c.signal)?'Press GO. Wait at the red light, then tap it when the way is clear!':'Your track looks great. Press GO!');
+}
+
+/* ---------- geometry ---------- */
+const MID=[[0,-.5],[.5,0],[0,.5],[-.5,0]];
+function segPt(cx,cy,a,b,t){
+ const A=MID[a];
+ if(b===-1)return{x:(cx+.5+A[0]*(1-t))*cs,y:(cy+.5+A[1]*(1-t))*cs,ang:Math.atan2(-A[1],-A[0])};
+ const B=MID[b];
+ if(b===opp(a))return{x:(cx+.5+A[0]+(B[0]-A[0])*t)*cs,y:(cy+.5+A[1]+(B[1]-A[1])*t)*cs,ang:Math.atan2(B[1]-A[1],B[0]-A[0])};
+ const C=[A[0]+B[0],A[1]+B[1]],ta=Math.atan2(A[1]-C[1],A[0]-C[0]);
+ let dth=Math.atan2(B[1]-C[1],B[0]-C[0])-ta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+ const th=ta+dth*t,s=Math.sign(dth);
+ return{x:(cx+.5+C[0]+.5*Math.cos(th))*cs,y:(cy+.5+C[1]+.5*Math.sin(th))*cs,ang:Math.atan2(s*Math.cos(th),-s*Math.sin(th))};
+}
+function trainPos(tr,s){const i=Math.max(0,Math.min(tr.segs.length-1,Math.floor(s))),g=tr.segs[i];return segPt(g.x,g.y,g.entry,g.exit,Math.max(0,Math.min(1,s-i)))}
+
+/* ---------- rendering ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function circ(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=f;ctx.fill()}
+const BALLAST={fixed:'#b8aa94',pirate:'#6f6253',rot:'#e2cba1'};
+function track(x,y,a,b,style){
+ const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
+ const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ ctx.lineCap='butt';
+ line(0,cs*.5,BALLAST[style]||'#d2bf98');
+ const sl=style==='pirate'?'#3d2817':'#8a5a2b';
+ for(let i=0;i<5;i++){const p=segPt(x,y,a,b,(i+.5)/5);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.fillStyle=sl;rr(-cs*.045,-cs*.27,cs*.09,cs*.54,cs*.02);ctx.fill();ctx.restore()}
+ ctx.lineCap='round';
+ line(-cs*.15,cs*.065,'#5a6472');line(cs*.15,cs*.065,'#5a6472');
+ line(-cs*.15,cs*.022,'#c9d3de');line(cs*.15,cs*.022,'#c9d3de');
+ if(b===-1){ctx.save();ctx.translate((x+.5)*cs,(y+.5)*cs);ctx.rotate(pts[0].ang);ctx.fillStyle='#e53935';rr(-cs*.05,-cs*.24,cs*.1,cs*.48,cs*.03);ctx.fill();ctx.restore()}
+}
+function drawRot(c,dt){
+ const X=(c.x+.5)*cs,Y=(c.y+.5)*cs;
+ circ(X,Y+cs*.03,cs*.47,'rgba(0,0,0,.15)');circ(X,Y,cs*.47,'#7a4a24');circ(X,Y,cs*.42,'#c98d4b');
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;circ(X+Math.cos(a)*cs*.38,Y+Math.sin(a)*cs*.38,cs*.03,'#7a4a24')}
+ if(c.anim>0)c.anim=Math.max(0,c.anim-dt*6);
+ ctx.save();ctx.translate(X,Y);ctx.rotate(-(c.anim||0)*Math.PI/2);ctx.translate(-X,-Y);
+ track(c.x,c.y,c.conns[0],c.conns[1],'rot');ctx.restore();
+}
+function drawSwitch(c){
+ const X=c.x*cs,Y=c.y*cs;
+ ctx.fillStyle='rgba(255,210,63,.35)';rr(X+cs*.04,Y+cs*.04,cs*.92,cs*.92,cs*.14);ctx.fill();
+ ctx.globalAlpha=.35;track(c.x,c.y,c.trunk,c.br[1-c.sel],'fixed');ctx.globalAlpha=1;
+ track(c.x,c.y,c.trunk,c.br[c.sel]);
+ const p=segPt(c.x,c.y,c.trunk,c.br[c.sel],.62);
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.beginPath();ctx.moveTo(cs*.15,0);ctx.lineTo(-cs*.09,-cs*.13);ctx.lineTo(-cs*.09,cs*.13);ctx.closePath();
+ ctx.fillStyle='#ffd23f';ctx.fill();ctx.lineWidth=cs*.03;ctx.strokeStyle='#5a3d00';ctx.stroke();ctx.restore();
+}
+function drawSignal(c){
+ const a=c.conns[0],b=c.conns[1];let ox=.34,oy=.34;
+ if(b!==opp(a)){const C=[MID[a][0]+MID[b][0],MID[a][1]+MID[b][1]];ox=-C[0]*.6;oy=-C[1]*.6}
+ else if(a===1||a===3){oy=-.34}
+ const X=(c.x+.5+ox)*cs,Y=(c.y+.5+oy)*cs,R=cs*.12,red=c.signal.red;
+ if(red&&runs.some(t=>t.waitCell===c)){ctx.strokeStyle=`rgba(255,59,48,${.5+.4*Math.sin(tNow*8)})`;ctx.lineWidth=cs*.05;ctx.beginPath();ctx.arc(X,Y,R*2.1,0,Math.PI*2);ctx.stroke()}
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(X-R*1.3+cs*.02,Y-R*1.3+cs*.03,R*2.6,R*2.6,R*.7);ctx.fill();
+ ctx.fillStyle='#222';rr(X-R*1.3,Y-R*1.3,R*2.6,R*2.6,R*.7);ctx.fill();
+ circ(X,Y,R,red?'#ff3b30':'#34e05a');circ(X-R*.3,Y-R*.3,R*.32,'rgba(255,255,255,.65)');
+}
+function drawObstacle(c){
+ const X=c.x*cs,Y=c.y*cs,m=cs/2,v=c.deco;
+ if(c.ob===0){circ(X+m+cs*.06,Y+m+cs*.08,cs*.34,'rgba(0,0,0,.15)');circ(X+m,Y+m,cs*.34,'#2e7d32');circ(X+m-cs*.1,Y+m-cs*.1,cs*.2,'#43a047');circ(X+m+cs*.12,Y+m+cs*.02,cs*.14,'#66bb6a');if(v>.6){circ(X+m+cs*.05,Y+m-cs*.16,cs*.04,'#e53935');circ(X+m-cs*.15,Y+m+cs*.1,cs*.04,'#e53935')}}
+ else if(c.ob===1){ctx.fillStyle='#8d949c';ctx.beginPath();ctx.ellipse(X+m,Y+m+cs*.06,cs*.34,cs*.24,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#aeb5bd';ctx.beginPath();ctx.ellipse(X+m-cs*.06,Y+m,cs*.24,cs*.16,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.24,Y+m+cs*.2,cs*.1,'#9aa1a9')}
+ else if(c.ob===2){ctx.fillStyle='#3b8fd9';ctx.beginPath();ctx.ellipse(X+m,Y+m,cs*.4,cs*.3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7cc4ff';ctx.beginPath();ctx.ellipse(X+m-cs*.08,Y+m-cs*.06,cs*.18,cs*.08,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.2,Y+m+cs*.08,cs*.07,'#4caf50')}
+ else if(c.ob===3){circ(X+m,Y+m,cs*.36,'#4f9d3f');const cols=['#ff6fa8','#ffd23f','#fff','#b388ff'];for(let i=0;i<7;i++){const a=i*0.9+v*6,r=cs*(.12+(i%3)*.08);circ(X+m+Math.cos(a)*r,Y+m+Math.sin(a)*r,cs*.06,cols[i%4]);circ(X+m+Math.cos(a)*r,Y+m+Math.sin(a)*r,cs*.02,'#f5a623')}}
+ else{const bob=Math.sin(tNow*2+v*9)*cs*.01;circ(X+m+cs*.04,Y+m+cs*.06,cs*.3,'rgba(0,0,0,.12)');for(let i=0;i<6;i++){const a=i*1.05;circ(X+m+Math.cos(a)*cs*.16,Y+m+Math.sin(a)*cs*.12+bob,cs*.15,'#fff')}circ(X+m,Y+m+bob,cs*.18,'#f7f7f7');ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(X+m+cs*.3,Y+m+bob,cs*.1,cs*.08,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.33,Y+m-cs*.03+bob,cs*.02,'#fff')}
+}
+function drawDepot(c){
+ const f=LV.trains[c.train].friend,d=c.dir;
+ track(c.x,c.y,opp(d),d,'fixed');
+ ctx.save();ctx.translate((c.x+.5)*cs,(c.y+.5)*cs);ctx.rotate(Math.atan2(DY[d],DX[d]));
+ ctx.fillStyle='rgba(0,0,0,.18)';rr(-cs*.48,-cs*.42,cs*.5,cs*.88,cs*.08);ctx.fill();
+ ctx.fillStyle=f.d;rr(-cs*.5,-cs*.44,cs*.48,cs*.88,cs*.08);ctx.fill();
+ ctx.fillStyle=f.c;for(let i=0;i<4;i++){rr(-cs*.47+i*cs*.11,-cs*.41,cs*.08,cs*.82,cs*.03);ctx.fill()}
+ ctx.restore();
+}
+const FONT='Fredoka,ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif';
+function drawLab(lab,X,Y,size,col){
+ if(lab.dots){ // a ten-frame: the way UK reception classes show numbers to 10
+  const n=lab.dots,rows=n>5?2:1,g=size*.36,ox=X-g*2.5,oy=Y-g*rows/2;
+  ctx.lineWidth=Math.max(1,size*.04);ctx.strokeStyle='#90a4b4';
+  for(let rw=0;rw<rows;rw++)for(let k=0;k<5;k++){ctx.strokeRect(ox+k*g,oy+rw*g,g,g);if(rw*5+k<n)circ(ox+k*g+g/2,oy+rw*g+g/2,g*.36,col)}
+  return;
+ }
+ const t=lab.t,len=t.length;
+ ctx.fillStyle=col;ctx.font=`700 ${Math.round(size*(len===1?1:len===2?.78:.6))}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,X,Y+size*.05);
+}
+function drawStation(c){
+ const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,pulse=mode==='edit'?1+Math.sin(tNow*3)*.03:1;
+ const arrived=c.train>=0&&runs.some(r=>r.i===c.train&&r.state==='arrived');
+ circ(X,Y+cs*.04,cs*.42*pulse,'rgba(0,0,0,.15)');
+ if(LV.kind==='learn'){
+  circ(X,Y,cs*.42*pulse,'#37474f');circ(X,Y,cs*.35*pulse,'#fff');
+  if(!arrived)drawLab(c.lab,X,Y,cs*.38,'#17324d');
+  return;
+ }
+ const f=LV.trains[c.train].friend;
+ circ(X,Y,cs*.42*pulse,isWhite(f)?'#9e9e9e':f.c);circ(X,Y,cs*.32*pulse,f.l);
+ if(!arrived)drawLab(c.lab,X,Y,cs*.34,f.d);
+}
+function drawGem(c){
+ if(c.got)return;
+ const X=(c.x+.5)*cs,Y=(c.y+.5)*cs+Math.sin(tNow*3+c.x+c.y)*cs*.03,s=cs*.17;
+ ctx.save();ctx.translate(X,Y);
+ ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(0,s*1.3,s*.8,s*.25,0,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,-s);ctx.lineTo(s*.9,-s*.25);ctx.lineTo(0,s);ctx.lineTo(-s*.9,-s*.25);ctx.closePath();
+ const g=ctx.createLinearGradient(-s,-s,s,s);g.addColorStop(0,'#c6f3ff');g.addColorStop(1,'#2a9df4');ctx.fillStyle=g;ctx.fill();
+ ctx.strokeStyle='#fff';ctx.lineWidth=cs*.025;ctx.stroke();ctx.restore();
+}
+function drawCaboose(cp,f,shake,tilt,edge){
+ ctx.save();ctx.translate(cp.x+shake,cp.y);ctx.rotate(cp.ang-tilt*.5);
+ ctx.fillStyle='rgba(0,0,0,.18)';rr(-cs*.3,-cs*.17,cs*.62,cs*.38,cs*.08);ctx.fill();
+ ctx.fillStyle='#4a3b2c';rr(-cs*.34,-cs*.15,cs*.68,cs*.3,cs*.03);ctx.fill();            // end platforms
+ ctx.strokeStyle='#222';ctx.lineWidth=cs*.018;
+ for(const x of [-.33,.3]){ctx.beginPath();ctx.moveTo(cs*x,-cs*.15);ctx.lineTo(cs*x,cs*.15);ctx.stroke()}  // railings
+ ctx.fillStyle=f.c;rr(-cs*.25,-cs*.18,cs*.5,cs*.36,cs*.08);ctx.fill();if(edge){ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke()}
+ ctx.fillStyle=f.d;rr(-cs*.1,-cs*.13,cs*.2,cs*.26,cs*.04);ctx.fill();                  // cupola on the roof
+ ctx.fillStyle='#fff';rr(-cs*.07,-cs*.09,cs*.05,cs*.18,cs*.015);ctx.fill();rr(cs*.02,-cs*.09,cs*.05,cs*.18,cs*.015);ctx.fill();
+ circ(-cs*.35,-cs*.09,cs*.04,'#ff3b30');circ(-cs*.35,cs*.09,cs*.04,'#ff3b30');            // tail lamps
+ ctx.fillStyle='#333';rr(cs*.33,-cs*.03,cs*.05,cs*.06,cs*.02);ctx.fill();
+ ctx.restore();
+}
+function drawTrain(tr){
+ const f=tr.pirate?PIRATE:LV.trains[tr.i].friend,shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?.35:0;
+ const edge=isWhite(f)?'#9e9e9e':null;
+ const ep=trainPos(tr,tr.s),nc=tr.cars||1;
+ for(let k=nc;k>=1;k--){
+  if(tr.s-CAR*k<0)continue;   // still inside the shed
+  const cp=trainPos(tr,tr.s-CAR*k);
+  if(k===nc&&nc>=2&&!tr.pirate){drawCaboose(cp,f,shake,tilt,edge);continue}
+  ctx.save();ctx.translate(cp.x+shake,cp.y);ctx.rotate(cp.ang-tilt*.5);
+  ctx.fillStyle='rgba(0,0,0,.18)';rr(-cs*.26,-cs*.17,cs*.54,cs*.38,cs*.08);ctx.fill();
+  ctx.fillStyle=f.l;rr(-cs*.27,-cs*.18,cs*.54,cs*.36,cs*.09);ctx.fill();if(edge){ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke()}
+  ctx.fillStyle=tr.pirate?'#8d6e4f':f.c;rr(-cs*.22,-cs*.11,cs*.44,cs*.22,cs*.06);ctx.fill();
+  if(tr.pirate){circ(0,0,cs*.08,'#ffd23f');circ(-cs*.12,cs*.02,cs*.05,'#ffd23f');circ(cs*.12,-cs*.02,cs*.05,'#ffd23f')}
+  else{ctx.fillStyle='#fff';for(let i=0;i<3;i++){rr(-cs*.18+i*cs*.13,-cs*.06,cs*.09,cs*.12,cs*.02);ctx.fill()}}
+  ctx.fillStyle='#333';rr(cs*.27,-cs*.03,cs*.08,cs*.06,cs*.02);ctx.fill();
+  ctx.restore();
+ }
+ ctx.save();ctx.translate(ep.x+shake,ep.y);ctx.rotate(ep.ang+tilt);
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(-cs*.28,-cs*.18,cs*.62,cs*.42,cs*.1);ctx.fill();
+ ctx.fillStyle=f.c;rr(-cs*.3,-cs*.2,cs*.6,cs*.4,cs*.12);ctx.fill();if(edge){ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke()}
+ ctx.fillStyle=f.d;rr(-cs*.3,-cs*.21,cs*.22,cs*.42,cs*.08);ctx.fill();
+ ctx.fillStyle='#fff';rr(-cs*.26,-cs*.13,cs*.13,cs*.26,cs*.04);ctx.fill();
+ ctx.strokeStyle=f.d;ctx.lineWidth=cs*.025;for(const x of [-.02,.1]){ctx.beginPath();ctx.moveTo(cs*x,-cs*.19);ctx.lineTo(cs*x,cs*.19);ctx.stroke()}
+ circ(cs*.04,0,cs*.07,'#ffd23f');
+ circ(cs*.19,0,cs*.08,'#333');circ(cs*.19,0,cs*.045,'#666');
+ ctx.fillStyle='#2b2b2b';rr(cs*.29,-cs*.2,cs*.07,cs*.4,cs*.03);ctx.fill();
+ circ(cs*.33,-cs*.12,cs*.035,'#fff6b0');circ(cs*.33,cs*.12,cs*.035,'#fff6b0');
+ if(tr.pirate){ // flag on a mast
+  ctx.strokeStyle='#5a3d1e';ctx.lineWidth=cs*.03;ctx.beginPath();ctx.moveTo(-cs*.19,0);ctx.lineTo(-cs*.19,-cs*.34);ctx.stroke();
+  ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-cs*.19,-cs*.34);ctx.lineTo(-cs*.42,-cs*.27);ctx.lineTo(-cs*.19,-cs*.2);ctx.closePath();ctx.fill();
+  circ(-cs*.28,-cs*.27,cs*.03,'#fff');
+ }
+ ctx.restore();
+ const big=!!f.learn,fs=Math.max(12,Math.round(cs*(big?.3:.2))),txt=f.badge||f.name;ctx.font=`700 ${fs}px ${FONT}`;
+ const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?.46:.42);
+ ctx.fillStyle=tr.pirate?'#111':'rgba(255,255,255,.96)';rr(ep.x-w/2,ty-fs*.72,w,fs*1.44,fs*.72);ctx.fill();
+ if(big){ctx.strokeStyle=f.c;ctx.lineWidth=Math.max(2,cs*.03);ctx.stroke()}
+ ctx.fillStyle=tr.pirate?'#fff':f.d;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,ep.x,ty+1);
+}
+function burst(x,y,cols,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=40+Math.random()*120;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:cs*.05,life:.8,col:cols[i%cols.length]})}}
+function drawParticles(dt){
+ particles=particles.filter(p=>(p.life-=dt)>0);
+ for(const p of particles){
+  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  if(p.col==='smoke'||p.col==='psmoke'){p.r+=dt*cs*.12;ctx.globalAlpha=Math.max(0,p.life)*.7;circ(p.x,p.y,p.r,p.col==='smoke'?'#fff':'#555')}
+  else if(p.conf){p.rot+=dt*5;ctx.globalAlpha=Math.min(1,p.life);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);ctx.fillStyle=p.col;ctx.fillRect(-p.r,-p.r*.5,p.r*2,p.r);ctx.restore()}
+  else{p.vx*=.94;p.vy*=.94;ctx.globalAlpha=Math.min(1,p.life*1.5);circ(p.x,p.y,p.r,p.col)}
+ }
+ ctx.globalAlpha=1;
+}
+function render(dt){
+ if(!LV)return;
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ for(const c of LV.cells){ctx.fillStyle=(c.x+c.y)%2?'#86cf68':'#7cc65d';ctx.fillRect(c.x*cs,c.y*cs,cs+1,cs+1);
+  if(c.t==='empty'&&!c.conns.length)circ((c.x+.5)*cs,(c.y+.5)*cs,cs*.035,'rgba(255,255,255,.45)')}
+ if(mode==='edit'&&!LV.expert&&(LV.l<=2||(LV.s===2&&LV.l===4))){const a=.35+.25*Math.sin(tNow*4);ctx.setLineDash([cs*.12,cs*.08]);ctx.strokeStyle=`rgba(255,255,255,${a})`;ctx.lineWidth=cs*.05;
+  for(const c of LV.cells)if(needsFix(c)){rr(c.x*cs+cs*.06,c.y*cs+cs*.06,cs*.88,cs*.88,cs*.14);ctx.stroke()}ctx.setLineDash([])}
+ for(const c of LV.cells){
+  if(c.t==='fixed'||c.t==='cross'){ctx.fillStyle='rgba(90,70,40,.14)';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.12);ctx.fill()}
+  if(c.t==='cross'){
+   if(c.pl){const o=c.pl[0]===0||c.pl[0]===2?1:0;track(c.x,c.y,o,opp(o),'fixed');track(c.x,c.y,c.pl[0],c.pl[1],'pirate')}
+   else{track(c.x,c.y,0,2,'fixed');track(c.x,c.y,1,3,'fixed')}
+  }
+  else if(c.t==='rot')drawRot(c,dt);
+  else if(c.t==='switch')drawSwitch(c);
+  else if(c.t==='ploop')track(c.x,c.y,c.conns[0],c.conns[1],'pirate');
+  else if((c.t==='empty'||c.t==='fixed')&&c.conns.length===2)track(c.x,c.y,c.conns[0],c.conns[1],c.t==='fixed'?'fixed':null);
+  else if(c.t==='empty'&&c.conns.length===1)track(c.x,c.y,c.conns[0],-1);
+  if(c.t==='fixed'&&!c.signal)for(const [px,py] of [[.13,.13],[.87,.13],[.13,.87],[.87,.87]])circ((c.x+px)*cs,(c.y+py)*cs,cs*.035,'#7d6a50');
+ }
+ if(hintFx){hintFx.t-=dt;const c=hintFx.c;ctx.strokeStyle=`rgba(255,210,63,${Math.max(0,hintFx.t/1.6)})`;ctx.lineWidth=cs*.08;rr(c.x*cs+cs*.05,c.y*cs+cs*.05,cs*.9,cs*.9,cs*.15);ctx.stroke();if(hintFx.t<=0)hintFx=null}
+ for(const c of LV.cells){if(c.t==='ob')drawObstacle(c);else if(c.t==='depot')drawDepot(c);else if(c.t==='station')drawStation(c);if(c.gem)drawGem(c);if(c.signal)drawSignal(c)}
+ if(dragLast&&mode==='edit'){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
+ (runs.length?runs:makeRuns('idle')).forEach(drawTrain);
+ drawParticles(dt);
+}
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;tNow=t/1000;if(mode==='run')updateRuns(dt);else runs.forEach(r=>r.shake=Math.max(0,r.shake-dt*1.5));render(dt);drawTitle();requestAnimationFrame(loop)}
+
+/* ---------- title-screen train ---------- */
+const tcv=$('tcv'),tctx=tcv.getContext('2d');
+function drawTitle(){
+ if(!$('title').classList.contains('on'))return;
+ const w=tcv.clientWidth,h=tcv.clientHeight,r=Math.min(window.devicePixelRatio||1,2.5);
+ if(tcv.width!==Math.round(w*r)){tcv.width=Math.round(w*r);tcv.height=Math.round(h*r)}
+ const c=tctx;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
+ const gy=h*.78;c.fillStyle='#8a5a2b';for(let x=-((tNow*120)%30);x<w;x+=30)c.fillRect(x,gy-4,12,14);
+ c.fillStyle='#5a6472';c.fillRect(0,gy-2,w,5);c.fillRect(0,gy+6,w,5);
+ const list=(roster().length?roster():DEFAULT_NAMES).slice(0,13).map((n,i)=>({name:n,...PALETTE[i%PALETTE.length]}));
+ const span=list.length*88+600,sp=(tNow*90)%(w+span)-300;
+ list.forEach((f0,i)=>{
+  let f=f0;const x=sp-i*88;if(x<-90||x>w+90)return;
+  const bob=Math.sin(tNow*10+i)*1.5;
+  const cab=i===list.length-1&&i>0,y0=gy-50+bob;
+  if(cab)f={...f,c:'#c62828',d:'#7f1414'};   // classic red caboose
+  const box=(X,Y,W,H,R)=>{c.beginPath();c.roundRect?c.roundRect(X,Y,W,H,R):c.rect(X,Y,W,H)};
+  if(cab){
+   c.fillStyle=f.d;box(x-16,y0-17,32,20,5);c.fill();                       // cupola
+   c.fillStyle='#fff';c.fillRect(x-11,y0-12,9,9);c.fillRect(x+2,y0-12,9,9);
+   c.fillStyle='#4a3b2c';c.fillRect(x-42,y0+30,84,7);                       // end platforms
+   c.strokeStyle='#333';c.lineWidth=2.5;
+   for(const s of [-1,1]){const px=x+s*39;c.beginPath();c.moveTo(px,y0+30);c.lineTo(px,y0+12);c.lineTo(x+s*31,y0+12);c.stroke()}  // railings
+   c.fillStyle=f.c;box(x-31,y0,62,37,8);c.fill();if(isWhite(f)){c.strokeStyle='#9e9e9e';c.lineWidth=2;c.stroke()}
+   c.fillStyle=f.d;box(x-34,y0-4,68,7,3);c.fill();                           // roof edge
+   c.fillStyle='#fff';c.fillRect(x-22,y0+9,12,11);c.fillRect(x+10,y0+9,12,11);
+   c.fillStyle='#ff3b30';c.beginPath();c.arc(x-44,y0+18,5,0,7);c.fill();    // tail lamp
+  }else{
+  c.fillStyle=i===0?f.c:f.l;box(x-38,y0,76,42,10);c.fill();
+  if(isWhite(f)){c.strokeStyle='#9e9e9e';c.lineWidth=2;c.stroke()}
+  }
+  if(cab){}else if(i===0){c.fillStyle=f.d;c.fillRect(x-38,gy-66+bob,30,58);c.fillStyle='#333';c.fillRect(x+16,gy-66+bob,12,18);c.fillStyle='#ffd23f';c.beginPath();c.arc(x+38,gy-30+bob,6,0,7);c.fill()}
+  else{c.fillStyle='#fff';for(let k=0;k<3;k++)c.fillRect(x-28+k*20,gy-44+bob,14,14)}
+  c.fillStyle='#333';for(const dx of [-22,22]){c.beginPath();c.arc(x+dx,gy-6,9,0,7);c.fill()}
+  c.fillStyle=i===0||(cab&&!isWhite(f))?'#fff':f.d;c.font='700 13px Fredoka,ui-rounded,Trebuchet MS,sans-serif';c.textAlign='center';c.fillText(f.name,x,i===0?gy-20+bob:cab?gy-21+bob:gy-17+bob);
+ });
+ for(let k=0;k<4;k++){const px=sp+20-k*26-((tNow*40)%26),py=h*.2+k*6-((tNow*20+k*7)%14);c.globalAlpha=.7-k*.15;c.fillStyle='#fff';c.beginPath();c.arc(px,py+20,10+k*4,0,7);c.fill()}
+ c.globalAlpha=1;
+}
+
+/* ---------- overlays ---------- */
+function showModal(html){$('mcard').innerHTML=html;$('modal').classList.add('on')}
+function closeModal(){$('modal').classList.remove('on')}
+$('mcard').addEventListener('click',e=>{
+ const sb=e.target.closest('[data-set]');
+ if(sb){const [k,v]=sb.dataset.set.split(':');save.learn[k]=v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v;persist();sfx.click();showLearn();return}
+ const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+ if(k==='savenames'){
+  names={me:cleanName($('nmMe').value),friends:$('nmFr').value.split(/[\n,]+/).map(cleanName).filter(Boolean).slice(0,40)};
+  try{localStorage.setItem(NAMES_KEY,JSON.stringify(names))}catch(_){}
+  setTitle();sfx.arrive();
+ }
+ if(k==='clearnames'){names={me:'',friends:[]};try{localStorage.removeItem(NAMES_KEY)}catch(_){}setTitle();showNames();return}
+ closeModal();
+ if(k==='retry')resetRun();
+ else if(k==='again')loadLevel(LV.s,LV.l);
+ else if(k==='next'){if(LV.s>=1&&LV.s<5&&LV.l>=20)loadLevel(LV.s+1,1);else loadLevel(LV.s,LV.l+1)}
+ else if(k==='learn'){$('title').classList.remove('on');loadLevel(0,prog(0))}
+});
+function showLearn(){
+ const L=save.learn,seg=(key,val,label)=>`<button class="sg${L[key]===val?' on':''}" data-set="${key}:${val}">${label}</button>`;
+ showModal(`<h2>ABC 123</h2><p>Take each train to its matching station.</p>
+ <div class="opt"><b>Use</b><div class="row">${seg('what','letters','ABC')}${seg('what','numbers','123')}${seg('what','both','Both')}</div></div>
+ ${L.what!=='numbers'?`<div class="opt"><b>Letters</b><div class="row">${seg('lcase','lower','abc')}${seg('lcase','upper','ABC')}${seg('lcase','mix','Mix')}</div><small>Mix starts with matching letters, then slowly brings in big-to-small pairs (A to a).</small></div>`:''}
+ ${L.what!=='letters'?`<div class="opt"><b>Numbers up to</b><div class="row">${seg('max',10,'10')}${seg('max',20,'20')}${seg('max',50,'50')}</div></div>
+ <div class="opt"><b>Number stations</b><div class="row">${seg('dots',false,'Numbers')}${seg('dots',true,'Dots')}</div><small>Dots: stations up to 10 show a ten-frame of dots.</small></div>`:''}
+ <div class="row"><button class="pill alt" data-a="close">Back</button><button class="pill" data-a="learn">Play</button></div>`);
+}
+function showNames(){
+ showModal(`<h2>Names</h2>
+ <label class="fld">Your name<input id="nmMe" maxlength="14" autocomplete="off" value="${esc(cleanName(names.me))}"></label>
+ <label class="fld">Friends (one per line)<textarea id="nmFr" rows="6" autocomplete="off">${esc(names.friends.map(cleanName).filter(Boolean).join('\n'))}</textarea></label>
+ <p class="note">These names are kept only in this browser on this device. The game never sends them anywhere.</p>
+ <div class="row"><button class="pill alt sm" data-a="clearnames">Clear</button><button class="pill sm" data-a="savenames">Save</button></div>`);
+}
+function showLevels(){
+ let h='';
+ for(let s=1;s<=6;s++){
+  h+=s===6?`<h3 class="sh">Grown-ups</h3><p class="lk">Hard puzzles for parents. Always open.</p>`:`<h3 class="sh">Stage ${s}: ${STAGES[s]}</h3>`;
+  if(!stageOpen(s)){h+=`<p class="lk">Finish stage ${s-1} to open this one</p>`;continue}
+  const hi=endless(s)?Math.max(s===6?12:20,prog(s)+4):20;h+='<div class="lg">';
+  for(let l=1;l<=hi;l++){const st=save.stars[s+'-'+l]||0,cur=LV&&LV.s===s&&LV.l===l;
+   h+=`<button class="lb${cur?' cur':''}" data-s="${s}" data-l="${l}" ${levelOpen(s,l)?'':'disabled'}>${l}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'&nbsp;'}</small></button>`}
+  h+='</div>';
+ }
+ $('lvlgrid').innerHTML=h;$('levels').classList.add('on');
+ const cur=$('lvlgrid').querySelector('.cur');if(cur)cur.scrollIntoView({block:'center'});
+}
+$('lvlgrid').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b||b.disabled)return;$('levels').classList.remove('on');$('title').classList.remove('on');loadLevel(+b.dataset.s,+b.dataset.l)});
+$('lvclose').onclick=()=>$('levels').classList.remove('on');
+// Grown-ups: press and hold "Pick a level" for 3 seconds to open every stage.
+let holdT=0;
+$('lvh').addEventListener('pointerdown',()=>{holdT=setTimeout(()=>{save.all=true;persist();showLevels();$('lvh').textContent='All stages open';sfx.win()},3000)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('lvh').addEventListener(ev,()=>clearTimeout(holdT)));
+function resume(quiet){
+ const c=save.cur;if(c&&c.s>=1&&levelOpen(c.s,c.l))return loadLevel(c.s,c.l,quiet);
+ for(let s=5;s>=1;s--)if(stageOpen(s))return loadLevel(s,Math.min(prog(s),s<5?20:prog(s)),quiet);
+}
+$('play').onclick=()=>{ac();$('title').classList.remove('on');resume()};
+$('pick').onclick=()=>{ac();showLevels()};
+$('learnb').onclick=()=>{ac();showLearn()};
+$('namesb').onclick=()=>{ac();showNames()};
+$('home').onclick=()=>{closeModal();if(LV&&mode!=='edit')resetRun();$('title').classList.add('on')};
+$('snd').onclick=()=>{save.muted=!save.muted;persist();drawSnd();if(!save.muted)sfx.click()};
+$('go').onclick=()=>{ac();if(!LV)return;if(mode==='edit')startRun();else resetRun()};
+$('clear').onclick=()=>{if(!LV)return;if(mode!=='edit')resetRun();LV.cells.forEach(c=>{if(c.t==='empty')c.conns=[]});sfx.click()};
+$('help').onclick=()=>{ac();if(LV)hint()};
+window.__rail={loadLevel,hint,startRun,get LV(){return LV},get mode(){return mode},get runs(){return runs}};
+
+drawSnd();setTitle();
+resume(true);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
