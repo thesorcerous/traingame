@@ -15,6 +15,21 @@ svg.i{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 </style>
 </head>
 <body>
+<noscript><div style="position:fixed;left:0;right:0;bottom:0;z-index:99;background:#b00020;color:#fff;padding:14px;font:16px sans-serif">This game needs JavaScript. On iPad: Settings, then Safari, then Advanced, and turn JavaScript on.</div></noscript>
+<script>
+/* If anything stops the game, say so on screen (plain old JavaScript so even very old browsers run it). */
+(function(){
+ var shown=0;
+ function show(t){
+  if(shown>2)return;shown++;
+  var d=document.createElement('div');
+  d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#b00020;color:#fff;padding:10px 14px;border-radius:12px;font:15px/1.35 sans-serif;margin-top:4px';
+  d.textContent=t;(document.body||document.documentElement).appendChild(d);
+ }
+ window.onerror=function(m,s,l,c){show('Error: '+m+' (line '+l+(c?':'+c:'')+'). Please send a photo of this.');};
+ window.addEventListener('load',function(){setTimeout(function(){if(!window.__rail)show('The game did not start. Please send a photo of this screen. ('+navigator.userAgent+')');},2500);});
+})();
+</script>
 <style>
 #app{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;background:linear-gradient(#8fd8ff 0,#bfeaff 60%,#7cc576 60%)}
 header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--deep);color:#fff}
@@ -212,7 +227,7 @@ function cfg(s,l){
  }
  if(s===6){ // Grown-ups: long winding routes that cross themselves; every gem must be collected
   const size=l<=6?8:9,trains=l<=4?1:l<=12?2:3,k=l%4;
-  return Object.assign({},base,{size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?.42:trains===2?.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
+  return Object.assign({},base,{size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?0.42:trains===2?0.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
    switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,pirateSpeed:.85});
  }
  if(s===1)return Object.assign({},base,params1(l),{maxCars:l>=10?2:1});
@@ -799,7 +814,7 @@ function drawLab(lab,X,Y,size,col){
   return;
  }
  const t=lab.t,len=t.length;
- ctx.fillStyle=col;ctx.font=`700 ${Math.round(size*(len===1?1:len===2?.78:.6))}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,X,Y+size*.05);
+ ctx.fillStyle=col;ctx.font=`700 ${Math.round(size*(len===1?1:len===2?0.78:.6))}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,X,Y+size*.05);
 }
 function drawStation(c){
  const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,pulse=mode==='edit'?1+Math.sin(tNow*3)*.03:1;
@@ -837,7 +852,7 @@ function drawCaboose(cp,f,shake,tilt,edge){
  ctx.restore();
 }
 function drawTrain(tr){
- const f=tr.pirate?PIRATE:LV.trains[tr.i].friend,shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?.35:0;
+ const f=tr.pirate?PIRATE:LV.trains[tr.i].friend,shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?0.35:0;
  const edge=isWhite(f)?'#9e9e9e':null;
  const ep=trainPos(tr,tr.s),nc=tr.cars||1;
  for(let k=nc;k>=1;k--){
@@ -869,8 +884,8 @@ function drawTrain(tr){
   circ(-cs*.28,-cs*.27,cs*.03,'#fff');
  }
  ctx.restore();
- const big=!!f.learn,fs=Math.max(12,Math.round(cs*(big?.3:.2))),txt=f.badge||f.name;ctx.font=`700 ${fs}px ${FONT}`;
- const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?.46:.42);
+ const big=!!f.learn,fs=Math.max(12,Math.round(cs*(big?0.3:.2))),txt=f.badge||f.name;ctx.font=`700 ${fs}px ${FONT}`;
+ const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?0.46:.42);
  ctx.fillStyle=tr.pirate?'#111':'rgba(255,255,255,.96)';rr(ep.x-w/2,ty-fs*.72,w,fs*1.44,fs*.72);ctx.fill();
  if(big){ctx.strokeStyle=f.c;ctx.lineWidth=Math.max(2,cs*.03);ctx.stroke()}
  ctx.fillStyle=tr.pirate?'#fff':f.d;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,ep.x,ty+1);
