@@ -16,15 +16,15 @@ svg.i{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 </head>
 <body>
 <style>
-#app{position:fixed;inset:0;display:flex;flex-direction:column;background:linear-gradient(#8fd8ff 0,#bfeaff 60%,#7cc576 60%)}
+#app{position:fixed;top:0;right:0;bottom:0;left:0;display:flex;flex-direction:column;background:linear-gradient(#8fd8ff 0,#bfeaff 60%,#7cc576 60%)}
 header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--deep);color:#fff}
-.round{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);flex:none}
+.round{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);flex:none}
 .round:active{transform:scale(.92)}
 #hd{flex:1;text-align:center;line-height:1.1}
 #lvl{font-weight:700;font-size:24px}
 #task{font-size:16px;opacity:.9}
 #main{flex:1;display:flex;flex-direction:column;min-height:0}
-#stage{flex:1;position:relative;display:grid;place-items:center;min-height:0;padding:10px}
+#stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:10px}
 #cv{touch-action:none;border-radius:20px;box-shadow:0 6px 0 #3e8a3e,0 10px 30px rgba(0,0,0,.18);display:block}
 #ctl{display:flex;gap:12px;justify-content:center;align-items:center;padding:10px 12px 14px}
 .big{height:76px;min-width:76px;border-radius:24px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:22px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
@@ -59,10 +59,14 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 </div>
 
 <style>
-.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.ov{position:fixed;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 .ov.on{display:flex}
+@supports not (inset:0){ /* older iPads: flex gap is missing, so space things with margins */
+ .row>*,#ctl>*{margin:6px} header>*{margin:0 5px} #title>*{margin:9px 0}
+ .lg{display:flex;flex-wrap:wrap}.lb{width:70px;margin:5px}
+}
 #title{background:linear-gradient(#7fd0ff 0,#c4ecff 55%,#6fbf5f 55%);flex-direction:column;gap:18px;text-align:center}
-#title h1{margin:0;font-size:clamp(40px,9vw,72px);line-height:1.05;color:var(--deep);font-weight:700}
+#title h1{margin:0;font-size:48px;font-size:clamp(40px,9vw,72px);line-height:1.05;color:var(--deep);font-weight:700}
 #title p{margin:0;font-size:20px}
 #tcv{width:min(560px,92vw);height:150px}
 .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
@@ -152,7 +156,7 @@ function makeDescs(r,n,G,nd,l){
  const cols=shuffle(PALETTE.map((_,i)=>i),r);
  if(G&&G.learn){
   const pool=labelPool(G.learn),labs=shuffle(pool.slice(),r).slice(0,n),used=new Set(labs),dec=[];
-  const trains=labs.map((x,i)=>{const v=views(x,G.learn,l||1,r);return {...PALETTE[cols[i%cols.length]],name:x,title:'Train '+v.tr,badge:v.tr,st:v.st,say:x,learn:1}});
+  const trains=labs.map((x,i)=>{const v=views(x,G.learn,l||1,r);return Object.assign({},PALETTE[cols[i%cols.length]],{name:x,title:'Train '+v.tr,badge:v.tr,st:v.st,say:x,learn:1})});
   for(let k=0;k<nd;k++){
    const pair=trains[k%n],lowSt=!!(pair.st.t&&pair.st.t!==pair.st.t.toUpperCase());
    const x=confusable(labs[k%n],r,used,pool,lowSt);if(x===undefined)break;used.add(x);
@@ -169,7 +173,7 @@ function makeDescs(r,n,G,nd,l){
  // their own names first, preferring different first letters, then built-in names to fill up
  const add=(list,distinct)=>{for(const nm of list)if(pick.length<n&&!pick.includes(nm)&&(!distinct||!pick.some(q=>up(q)===up(nm))))pick.push(nm)};
  add(order,true);add(order,false);add(extra,true);add(extra,false);
- const trains=pick.map((nm,i)=>({...PALETTE[cols[i%cols.length]],name:nm,title:nm+"'s train",badge:nm,say:nm}));
+ const trains=pick.map((nm,i)=>(Object.assign({},PALETTE[cols[i%cols.length]],{name:nm,title:nm+"'s train",badge:nm,say:nm})));
  trains.forEach(t=>{let k=1;while(k<3&&trains.some(o=>o!==t&&o.name.slice(0,k).toUpperCase()===t.name.slice(0,k).toUpperCase()))k++;t.st={t:t.name[0].toUpperCase()+t.name.slice(1,k).toLowerCase()}});
  return {trains,dec:[]};
 }
@@ -203,28 +207,28 @@ function cfg(s,l){
   const trains=l<=4?1:l<=12?2:l<=24?3:4;
   const size=trains===1?(l<=2?4:5):trains===2?6:trains===3?7:8;
   const total=Math.round(size*size*(.2+Math.min(l,40)*.004));
-  return {...base,size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(0,.2-l*.01),rotFrac:l<10?0:Math.min(.4,(l-9)*.03),
-   maxCars:l>=12?2:1,obstacleFrac:Math.min(.4,.1+l*.01),gems:Math.min(1+Math.floor(l/5),4),decoys:trains===1?(l<=1?1:2):Math.min(2,1+Math.floor(l/10))};
+  return Object.assign({},base,{size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(0,.2-l*.01),rotFrac:l<10?0:Math.min(.4,(l-9)*.03),
+   maxCars:l>=12?2:1,obstacleFrac:Math.min(.4,.1+l*.01),gems:Math.min(1+Math.floor(l/5),4),decoys:trains===1?(l<=1?1:2):Math.min(2,1+Math.floor(l/10))});
  }
  if(s===6){ // Grown-ups: long winding routes that cross themselves; every gem must be collected
   const size=l<=6?8:9,trains=l<=4?1:l<=12?2:3,k=l%4;
-  return {...base,size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?.42:trains===2?.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
-   switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,pirateSpeed:.85};
+  return Object.assign({},base,{size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?.42:trains===2?.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
+   switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,pirateSpeed:.85});
  }
- if(s===1)return {...base,...params1(l),maxCars:l>=10?2:1};
+ if(s===1)return Object.assign({},base,params1(l),{maxCars:l>=10?2:1});
  if(s===2){const size=l<=5?5:l<=12?6:7,trains=l<11?1:2,total=Math.max(3,Math.round(size*size*(0.2+l*0.006)));
-  return {...base,size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.013),rotFrac:Math.min(.85,.4+l*.025),switches:l<4?0:l<12?1:2,decoyRot:l<8?0:Math.floor(l/5),maxCars:2,obstacleFrac:Math.min(.6,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5)}}
+  return Object.assign({},base,{size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.013),rotFrac:Math.min(.85,.4+l*.025),switches:l<4?0:l<12?1:2,decoyRot:l<8?0:Math.floor(l/5),maxCars:2,obstacleFrac:Math.min(.6,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5)})}
  if(s===3){const size=l<=8?6:7;
-  return {...base,size,trains:l<13?2:3,crossing:true,maxCars:l>=8?3:2,L:Math.min(size+3,4+Math.floor(l/3)),fixedFrac:Math.max(.08,.45-l*.02),rotFrac:Math.min(.5,.1+l*.02),switches:l<10?0:1,obstacleFrac:Math.min(.55,.15+l*.01),gems:Math.min(2+Math.floor(l/5),5)}}
+  return Object.assign({},base,{size,trains:l<13?2:3,crossing:true,maxCars:l>=8?3:2,L:Math.min(size+3,4+Math.floor(l/3)),fixedFrac:Math.max(.08,.45-l*.02),rotFrac:Math.min(.5,.1+l*.02),switches:l<10?0:1,obstacleFrac:Math.min(.55,.15+l*.01),gems:Math.min(2+Math.floor(l/5),5)})}
  if(s===4){const size=l<=10?7:8;
-  return {...base,size,trains:l<11?1:2,pirate:true,maxCars:3,pirateCars:l>10?2:1,pirateSpeed:Math.min(.9,.55+l*.017),L:Math.min(size+4,5+Math.floor(l/3)),fixedFrac:Math.max(.08,.4-l*.016),rotFrac:Math.min(.5,.15+l*.017),switches:l<8?0:1,obstacleFrac:Math.min(.5,.12+l*.01),gems:Math.min(2+Math.floor(l/5),5)}}
+  return Object.assign({},base,{size,trains:l<11?1:2,pirate:true,maxCars:3,pirateCars:l>10?2:1,pirateSpeed:Math.min(.9,.55+l*.017),L:Math.min(size+4,5+Math.floor(l/3)),fixedFrac:Math.max(.08,.4-l*.016),rotFrac:Math.min(.5,.15+l*.017),switches:l<8?0:1,obstacleFrac:Math.min(.5,.12+l*.01),gems:Math.min(2+Math.floor(l/5),5)})}
  // Stage 5: endless mix, keeps getting harder
  const k=l%3,size=Math.min(8,6+Math.floor(l/8)),h=Math.min(1,l/40);
- const c={...base,maxCars:3,pirateCars:2,size,fixedFrac:Math.max(.03,.15-h*.12),rotFrac:.45+h*.3,switches:1+Math.floor(h*2),obstacleFrac:.3+h*.3,gems:Math.min(3+Math.floor(l/6),6),decoyRot:2+Math.floor(h*4)};
- if(k===1)return {...c,trains:l>20?3:2,crossing:true,L:Math.min(size+3,6+Math.floor(l/6))};
- if(k===2)return {...c,size:Math.max(7,size),trains:l>15?2:1,pirate:true,pirateSpeed:Math.min(1,.7+h*.3),L:Math.min(size+4,7+Math.floor(l/6))};
+ const c=Object.assign({},base,{maxCars:3,pirateCars:2,size,fixedFrac:Math.max(.03,.15-h*.12),rotFrac:.45+h*.3,switches:1+Math.floor(h*2),obstacleFrac:.3+h*.3,gems:Math.min(3+Math.floor(l/6),6),decoyRot:2+Math.floor(h*4)});
+ if(k===1)return Object.assign({},c,{trains:l>20?3:2,crossing:true,L:Math.min(size+3,6+Math.floor(l/6))});
+ if(k===2)return Object.assign({},c,{size:Math.max(7,size),trains:l>15?2:1,pirate:true,pirateSpeed:Math.min(1,.7+h*.3),L:Math.min(size+4,7+Math.floor(l/6))});
  const tr=Math.min(3,2+Math.floor(l/12));
- return {...c,trains:tr,L:Math.max(4,Math.round(size*size*(.25+h*.15)/tr))};
+ return Object.assign({},c,{trains:tr,L:Math.max(4,Math.round(size*size*(.25+h*.15)/tr))});
 }
 
 // Self-avoiding random walk. With opts.loop it may hop straight across the pirate loop.
@@ -447,6 +451,16 @@ function setTitle(){const me=cleanName(names.me),t=me?me+"'s Railway":'My Railwa
 
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
+// Pointer Events arrived in iOS 13; older iPads only send touch (and mouse) events.
+function on(el,type,fn){
+ if(window.PointerEvent){el.addEventListener(type,fn);return}
+ const map={pointerdown:['touchstart','mousedown'],pointermove:['touchmove','mousemove'],pointerup:['touchend','mouseup'],pointercancel:['touchcancel'],pointerleave:['mouseleave']};
+ (map[type]||[]).forEach(t=>el.addEventListener(t,e=>{
+  const p=e.changedTouches?e.changedTouches[0]:e;
+  if(e.changedTouches&&e.cancelable)e.preventDefault();   // no scrolling, no copied mouse events
+  fn({pointerId:1,clientX:p.clientX,clientY:p.clientY,preventDefault(){}});
+ },{passive:false}));
+}
 let LV=null,mode='edit',runs=[],cs=60,dpr=1,fails=0,particles=[],hintFx=null,dragCell=null,dragLast=null,dragMoved=false,dragId=null,tNow=0,nagged=false;
 const cellAt=(x,y)=>LV&&x>=0&&y>=0&&x<LV.size&&y<LV.size?LV.cells[y*LV.size+x]:null;
 const drawable=c=>c&&c.t==='empty';
@@ -555,7 +569,7 @@ function evCell(e,strict){
  if(strict&&(Math.abs(fx-x-.5)>.42||Math.abs(fy-y-.5)>.42))return null;
  return c;
 }
-cv.addEventListener('pointerdown',e=>{
+on(cv,'pointerdown',e=>{
  ac();
  if(mode==='crashed'||mode==='won')resetRun();
  const c=evCell(e,false);if(!c)return;
@@ -563,7 +577,7 @@ cv.addEventListener('pointerdown',e=>{
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  e.preventDefault();
 });
-cv.addEventListener('pointermove',e=>{
+on(cv,'pointermove',e=>{
  if(e.pointerId!==dragId||!dragLast||mode!=='edit')return;
  const c=evCell(e,true);if(!c||c===dragLast)return;
  let cur=dragLast,g=0;
@@ -582,7 +596,7 @@ function endDrag(e){
  }
  dragId=null;dragCell=null;dragLast=null;
 }
-cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+on(cv,'pointerup',endDrag);on(cv,'pointercancel',endDrag);
 
 /* ---------- running trains ---------- */
 const SPEED=1.6,CAR=.62;
@@ -910,13 +924,13 @@ function drawTitle(){
  const c=tctx;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
  const gy=h*.78;c.fillStyle='#8a5a2b';for(let x=-((tNow*120)%30);x<w;x+=30)c.fillRect(x,gy-4,12,14);
  c.fillStyle='#5a6472';c.fillRect(0,gy-2,w,5);c.fillRect(0,gy+6,w,5);
- const list=(roster().length?roster():DEFAULT_NAMES).slice(0,13).map((n,i)=>({name:n,...PALETTE[i%PALETTE.length]}));
+ const list=(roster().length?roster():DEFAULT_NAMES).slice(0,13).map((n,i)=>Object.assign({name:n},PALETTE[i%PALETTE.length]));
  const span=list.length*88+600,sp=(tNow*90)%(w+span)-300;
  list.forEach((f0,i)=>{
   let f=f0;const x=sp-i*88;if(x<-90||x>w+90)return;
   const bob=Math.sin(tNow*10+i)*1.5;
   const cab=i===list.length-1&&i>0,y0=gy-50+bob;
-  if(cab)f={...f,c:'#c62828',d:'#7f1414'};   // classic red caboose
+  if(cab)f=Object.assign({},f,{c:'#c62828',d:'#7f1414'});   // classic red caboose
   const box=(X,Y,W,H,R)=>{c.beginPath();c.roundRect?c.roundRect(X,Y,W,H,R):c.rect(X,Y,W,H)};
   if(cab){
    c.fillStyle=f.d;box(x-16,y0-17,32,20,5);c.fill();                       // cupola
@@ -993,8 +1007,8 @@ $('lvlgrid').addEventListener('click',e=>{const b=e.target.closest('[data-l]');i
 $('lvclose').onclick=()=>$('levels').classList.remove('on');
 // Grown-ups: press and hold "Pick a level" for 3 seconds to open every stage.
 let holdT=0;
-$('lvh').addEventListener('pointerdown',()=>{holdT=setTimeout(()=>{save.all=true;persist();showLevels();$('lvh').textContent='All stages open';sfx.win()},3000)});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>$('lvh').addEventListener(ev,()=>clearTimeout(holdT)));
+on($('lvh'),'pointerdown',()=>{holdT=setTimeout(()=>{save.all=true;persist();showLevels();$('lvh').textContent='All stages open';sfx.win()},3000)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>on($('lvh'),ev,()=>clearTimeout(holdT)));
 function resume(quiet){
  const c=save.cur;if(c&&c.s>=1&&levelOpen(c.s,c.l))return loadLevel(c.s,c.l,quiet);
  for(let s=5;s>=1;s--)if(stageOpen(s))return loadLevel(s,Math.min(prog(s),s<5?20:prog(s)),quiet);
