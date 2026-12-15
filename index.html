@@ -128,7 +128,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 <div class="ov dim" id="modal"><div class="card" id="mcard"></div></div>
 
 <script>
-{
+(function(){
 //#LOGIC-START
 const PALETTE=[
  {c:'#e53935',d:'#9b1c1c',l:'#ffb4ac'},{c:'#8e44ad',d:'#5b2172',l:'#dcb8ee'},{c:'#1e7be5',d:'#0e4a8f',l:'#a8cff8'},
@@ -1042,7 +1042,7 @@ window.__rail={loadLevel,hint,startRun,get LV(){return LV},get mode(){return mod
 drawSnd();setTitle();
 resume(true);
 requestAnimationFrame(loop);
-}
+})();
 </script>
 </body>
 </html>
