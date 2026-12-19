@@ -535,9 +535,9 @@ if(save.learn&&'tricky' in save.learn){save.learn.lcase=save.learn.tricky?'mix':
 save.learn=Object.assign({what:'letters',max:10,lcase:'lower',dots:false},save.learn);
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 const prog=s=>save.prog[s]||1;
-const stageOpen=s=>s<=1||s===6||save.all||(s===7?prog(4)>20:s===5?prog(4)>20:prog(s-1)>20);
+const stageOpen=s=>true;   // test version: every stage is open
 const endless=s=>s===0||s===5||s===6;
-const levelOpen=(s,l)=>stageOpen(s)&&l>=1&&l<=prog(s)&&(endless(s)||l<=20);
+const levelOpen=(s,l)=>l>=1&&(endless(s)||l<=20);   // test version: every level is open
 // Names live only in this browser's storage on this device. Nothing in this page sends data anywhere.
 const NAMES_KEY='railway-beta-names';
 let names={me:'',friends:[]};
@@ -1149,7 +1149,7 @@ function showLevels(){
  for(const s of ORDER.concat([6])){
   h+=s===6?`<h3 class="sh">Grown-ups</h3><p class="lk">Hard puzzles for parents. Always open.</p>`:`<h3 class="sh">Stage ${SNUM[s]}: ${STAGES[s]}</h3>`;
   if(!stageOpen(s)){h+=`<p class="lk">Finish stage ${s===5||s===7?4:SNUM[s]-1} to open this one</p>`;continue}
-  const hi=endless(s)?Math.max(s===6?12:20,prog(s)+4):20;h+='<div class="lg">';
+  const hi=endless(s)?Math.max(40,prog(s)+10):20;h+='<div class="lg">';
   for(let l=1;l<=hi;l++){const st=save.stars[s+'-'+l]||0,cur=LV&&LV.s===s&&LV.l===l;
    h+=`<button class="lb${cur?' cur':''}" data-s="${s}" data-l="${l}" ${levelOpen(s,l)?'':'disabled'}>${l}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'&nbsp;'}</small></button>`}
   h+='</div>';
