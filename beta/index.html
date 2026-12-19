@@ -195,10 +195,10 @@ function makeDescs(r,n,G,nd,l){
 }
 
 const PIRATE={name:'Pirates!',badge:'Pirates!',c:'#2b2b2b',d:'#c62828',l:'#5c5c5c',pirate:true};
-const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals'];
-const ORDER=[1,2,3,4,7,5];                    // kids' stages in the order shown
-const NEXT={1:2,2:3,3:4,4:7,7:5};
-const SNUM={1:1,2:2,3:3,4:4,7:5,5:6};          // number shown to the player
+const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals','Switch in Time'];
+const ORDER=[1,2,3,4,7,8,5];                    // kids' stages in the order shown
+const NEXT={1:2,2:3,3:4,4:7,7:8,8:5};
+const SNUM={1:1,2:2,3:3,4:4,7:5,8:6,5:7};          // number shown to the player
 const PCOL=[{c:'#8e24aa',l:'#e1bee7'},{c:'#ff6f00',l:'#ffe0b2'},{c:'#00acc1',l:'#b2ebf2'},{c:'#e91e63',l:'#f8bbd0'}];
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const opp=d=>(d+2)%4;
@@ -206,9 +206,13 @@ function rngOf(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>
 function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function dirBetween(a,b){for(let d=0;d<4;d++)if(a.x+DX[d]===b.x&&a.y+DY[d]===b.y)return d;return -1}
 const sameSet=(a,b)=>a.length===b.length&&a.every(d=>b.includes(d));
-const rotConns=(sh,rt)=>(sh==='s'?[0,2]:[0,1]).map(d=>(d+rt)%4);
+const rotConns=(sh,rt)=>sh==='d'?[0,1,2,3]:(sh==='s'?[0,2]:[0,1]).map(d=>(d+rt)%4);
+// double curve: two curves in opposite corners; only two positions
+const dPairs=rt=>rt%2?[[1,2],[3,0]]:[[0,1],[2,3]];
+const dPar=sol=>dPairs(0).some(q=>sameSet(q,sol))?0:1;
 function exitFor(c,e){
  if(c.t==='cross')return opp(e);
+ if(c.t==='rot'&&c.shape==='d'){for(const q of dPairs(c.rot)){if(q[0]===e)return q[1];if(q[1]===e)return q[0]}return null}
  if(c.t==='portal')return e===c.open?4:null;
  if(c.t==='switch'){if(e===c.trunk)return c.br[c.sel];if(c.br.includes(e))return c.trunk;return null}
  const k=c.conns;if(!k.includes(e))return null;if(k.length===1)return -1;if(k.length===2)return k[0]===e?k[1]:k[0];return null;
@@ -234,7 +238,12 @@ function cfg(s,l){
  if(s===6){ // Grown-ups: long winding routes that cross themselves; every gem must be collected
   const size=l<=6?8:9,trains=l<=4?1:l<=12?2:3,k=l%4;
   return Object.assign({},base,{size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?0.42:trains===2?0.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
-   switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,portals:k===3,pirateSpeed:.85,tunnels:1+(l%3===0?1:0)});
+   switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,portals:k===3,pirateSpeed:.85,dShare:.3,rev:k===1||k===2?null:{kinds:['dcurve','merge'],gap:6,min:0,bias:.4},tunnels:1+(l%3===0?1:0)});
+ }
+ if(s===8){ // Switch in Time: change a piece after the train has gone through it
+  const size=l<=7?6:7,kinds=l<=6?['cross']:l<=13?['cross','merge']:['cross','merge','dcurve'];
+  return Object.assign({},base,{size,trains:1,L:Math.min(size*size-10,12+Math.floor(l/2)),fixedFrac:.45,rotFrac:.15,obstacleFrac:.25,
+   gems:Math.min(2+Math.floor(l/5),5),maxCars:1,tunnelChance:0,speed:.8,rev:{kinds,gap:8,min:l>=15?2:1,bias:.85},revChange:true});
  }
  if(s===7){ // Magic Portals
   const size=l<=6?6:l<=14?7:8,trains=l<11?1:2;
@@ -243,7 +252,7 @@ function cfg(s,l){
  }
  if(s===1)return Object.assign({},base,params1(l),{maxCars:l>=10?2:1,tunnelChance:l>=3?.5:0});
  if(s===2){const size=l<=5?5:l<=12?6:7,trains=l<11?1:2,total=Math.max(3,Math.round(size*size*(0.2+l*0.006)));
-  return Object.assign({},base,{size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.013),rotFrac:Math.min(.85,.4+l*.025),switches:l<4?0:l<12?1:2,decoyRot:l<8?0:Math.floor(l/5),maxCars:2,obstacleFrac:Math.min(.6,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5)})}
+  return Object.assign({},base,{size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.013),rotFrac:Math.min(.85,.4+l*.025),switches:l<4?0:l<12?1:2,decoyRot:l<8?0:Math.floor(l/5),maxCars:2,dShare:l>=10?.3:0,rev:l>=12?{kinds:['dcurve'],gap:5,min:0,bias:.5}:null,obstacleFrac:Math.min(.6,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5)})}
  if(s===3){const size=l<=8?6:7;
   return Object.assign({},base,{size,trains:l<13?2:3,crossing:true,maxCars:l>=8?3:2,L:Math.min(size+3,4+Math.floor(l/3)),fixedFrac:Math.max(.08,.45-l*.02),rotFrac:Math.min(.5,.1+l*.02),switches:l<10?0:1,obstacleFrac:Math.min(.55,.15+l*.01),gems:Math.min(2+Math.floor(l/5),5)})}
  if(s===4){const size=l<=10?7:8;
@@ -254,24 +263,52 @@ function cfg(s,l){
  if(k===1)return Object.assign({},c,{trains:l>20?3:2,crossing:true,L:Math.min(size+3,6+Math.floor(l/6))});
  if(k===2)return Object.assign({},c,{size:Math.max(7,size),trains:l>15?2:1,pirate:true,pirateSpeed:Math.min(1,.7+h*.3),L:Math.min(size+4,7+Math.floor(l/6))});
  const tr=Math.min(3,2+Math.floor(l/12));
- return Object.assign({},c,{trains:tr,portals:l%6===0,L:Math.max(4,Math.round(size*size*(.25+h*.15)/tr))});
+ return Object.assign({},c,{trains:tr,portals:l%6===0,dShare:.3,rev:{kinds:['dcurve'],gap:5,min:0,bias:.4},L:Math.max(4,Math.round(size*size*(.25+h*.15)/tr))});
 }
 
 // Self-avoiding random walk. With opts.loop it may hop straight across the pirate loop.
 function walk(r,size,used,path,target,opts){
  const K=(x,y)=>y*size+x,inb=(x,y)=>x>=0&&y>=0&&x<size&&y<size;
- const loop=opts&&opts.loop,minCross=(opts&&opts.minCross)||0,self=opts&&opts.selfCross;
- let budget=self?6000:3000,nc=0;
+ const loop=opts&&opts.loop,minCross=(opts&&opts.minCross)||0,self=opts&&opts.selfCross,rev=opts&&opts.rev,minRev=rev?rev.min:0;
+ let budget=self||rev?6000:3000,nc=0,nr=0;
  const pidx=new Map();path.forEach((q,i)=>pidx.set(K(q.x,q.y),i));const crossed=new Set();
+ const free=(x,y)=>inb(x,y)&&!used.has(K(x,y))&&!(loop&&loop.has(K(x,y)));
+ // rev kinds: 'cross' (straight piece, crossed at right angles), 'dcurve' (the opposite-corner curve),
+ // 'merge' (a loop through two sets of points: round the loop first, then the other way)
+ const tryRev=(k,d)=>{
+  const q=pidx.get(k),Q=path[q];
+  if(q<1||q>=path.length-1||Q.cr||Q.self||Q.rv||Q.jump||path[q+1].jump||path.length-q<rev.gap)return false;
+  const a=dirBetween(path[q-1],Q),b=dirBetween(Q,path[q+1]);if(a<0||b<0)return false;
+  const e=opp(d);
+  for(const kind of shuffle(rev.kinds.slice(),r)){
+   let push=null,last=-1,S=null;
+   if(kind==='cross'){if(a!==b||a===d||a===opp(d)||!free(Q.x+DX[d],Q.y+DY[d]))continue;push=[{x:Q.x,y:Q.y,rv:'cross'},{x:Q.x+DX[d],y:Q.y+DY[d]}];last=d}
+   else if(kind==='dcurve'){if(a===b)continue;const s1=opp(a),s2=b;if(e!==opp(s1)&&e!==opp(s2))continue;
+    const x=e===opp(s1)?opp(s2):opp(s1);if(!free(Q.x+DX[x],Q.y+DY[x]))continue;push=[{x:Q.x,y:Q.y,rv:'dcurve'},{x:Q.x+DX[x],y:Q.y+DY[x]}];last=x}
+   else if(kind==='merge'){S=path[q+1];if(q+2>=path.length||S.cr||S.self||S.rv||crossed.has(K(S.x,S.y))||path[q+2].jump)continue;
+    if(e===opp(a)||e===b)continue;
+    const A=dirBetween(S,path[q+2]),tk=opp(b);let Bd=-1;
+    for(const z of shuffle([0,1,2,3].filter(z=>z!==A&&z!==tk),r))if(free(S.x+DX[z],S.y+DY[z])){Bd=z;break}
+    if(Bd<0)continue;push=[{x:Q.x,y:Q.y,rv:'merge'},{x:S.x,y:S.y,rv:'split'},{x:S.x+DX[Bd],y:S.y+DY[Bd]}];last=Bd}
+   if(!push||path.length+push.length>=target)continue;
+   const nb=push[push.length-1],nk=K(nb.x,nb.y),n0=path.length,sk=S?K(S.x,S.y):-1;
+   crossed.add(k);if(S)crossed.add(sk);used.add(nk);path.push.apply(path,push);pidx.set(nk,path.length-1);nr++;
+   if(rec(last))return true;
+   path.length=n0;crossed.delete(k);if(S)crossed.delete(sk);used.delete(nk);pidx.delete(nk);nr--;
+   if(budget<0)return false;
+  }
+  return false;
+ };
  const rec=pd=>{
-  if(path.length===target)return nc>=minCross;
+  if(path.length===target)return nc>=minCross&&nr>=minRev;
   if(path.length>target||--budget<0)return false;
   const c=path[path.length-1],order=shuffle([0,1,2,3],r);
   if(pd>=0&&r()<0.35){order.splice(order.indexOf(pd),1);order.unshift(pd)}
-  if(self&&r()<.7)order.sort((a,b)=>(pidx.has(K(c.x+DX[b],c.y+DY[b]))?1:0)-(pidx.has(K(c.x+DX[a],c.y+DY[a]))?1:0));
+  if((self&&r()<.7)||(rev&&r()<rev.bias))order.sort((a,b)=>(pidx.has(K(c.x+DX[b],c.y+DY[b]))?1:0)-(pidx.has(K(c.x+DX[a],c.y+DY[a]))?1:0));
   for(const d of order){
    const nx=c.x+DX[d],ny=c.y+DY[d];if(!inb(nx,ny))continue;
    const k=K(nx,ny);
+   if(rev&&pidx.has(k)&&!crossed.has(k)){if(tryRev(k,d))return true;if(budget<0)return false}
    if(loop&&loop.has(k)){
     const ax=loop.get(k);
     if(ax==='c'||used.has(k)||c.bey||path.length<2||path.length+2>=target)continue;
@@ -391,7 +428,7 @@ function genLevel(s,l,G){
   }
   if(p.crossing){pair=makeCrossPair(r,size,occ,Lc);if(!pair)continue;routes.push(pair.A,pair.B);pair.A.path.forEach(add);pair.B.path.forEach(add)}
   while(routes.length<p.trains){
-   const opts=loopMap||p.selfCross?{loop:loopMap,minCross:loopMap&&routes.length===0?1:0,selfCross:p.selfCross}:null;
+   const opts=loopMap||p.selfCross||p.rev?{loop:loopMap,minCross:loopMap&&routes.length===0?1:0,selfCross:p.selfCross,rev:p.rev&&routes.length===0?p.rev:(p.rev?Object.assign({},p.rev,{min:0}):null)}:null;
    let res=null;for(let L=Lc;L>=3&&!res;L--)res=p.portals?makePortalPath(r,size,occ,Math.max(L,5),opts):makePath(r,size,occ,L,opts);
    if(!res){ok=false;break}
    res.path.forEach(add);routes.push(res);
@@ -413,6 +450,20 @@ function genLevel(s,l,G){
     if(rt.portal&&(j===rt.portal.a||j===rt.portal.b)){
      const isA=j===rt.portal.a;
      c.t='portal';c.pcol=i;c.open=isA?dirBetween(P[j],P[j-1]):dirBetween(P[j],P[j+1]);c.pair=isA?P[rt.portal.b]:P[rt.portal.a];c.sol=null;continue;
+    }
+    if(P[j].rv){
+     const k=P[j].rv,s2=[dirBetween(P[j],P[j-1]),dirBetween(P[j],P[j+1])];
+     if(k==='cross'||k==='dcurve'){
+      if(p.revChange){ // must be turned after the train has gone through once
+       c.t='rot';c.shape=k==='cross'?'s':'c';c.chg={req:[c.sol.slice(),s2]};
+       for(let q=0;q<4;q++)if(sameSet(rotConns(c.shape,q),c.sol)){c.rot=q;break}
+       c.rotSol=c.rot;c.conns=rotConns(c.shape,c.rot);
+      }else if(k==='dcurve'){c.t='rot';c.shape='d';c.rotSol=dPar(c.sol);c.rot=c.rotSol^1;c.conns=[0,1,2,3]}
+      else{c.t='cross';c.conns=[0,1,2,3];c.sol=null}
+     }else if(k==='merge'){c.t='switch';c.trunk=s2[1];c.br=[c.sol[0],s2[0]];c.sel=0;c.merge=1;c.conns=[]}
+     else if(k==='split'){const A=c.sol[1],B=s2[1];c.t='switch';c.trunk=c.sol[0];c.br=shuffle([A,B],r);
+      c.chg={req:[c.br.indexOf(A),c.br.indexOf(B)]};c.sel=c.chg.req[0];c.solSel=c.sel;c.conns=[]}
+     continue;
     }
     const isX=P[j].self||c.t==='ploop'||c.t==='cross'||(pair&&((i===0&&j===pair.xA)||(i===1&&j===pair.xB)));
     if(isX){if(c.t==='ploop'){c.pl=c.conns.slice();sig.push(j-1)}c.t='cross';c.conns=[0,1,2,3];c.sol=null;continue}
@@ -440,6 +491,7 @@ function genLevel(s,l,G){
    }
    const nr=Math.min(free.length,Math.round(L*p.rotFrac));
    for(let k=0;k<nr;k++){const c=free.shift();c.t='rot';c.shape=c.sol[0]===opp(c.sol[1])?'s':'c';
+    if(c.shape==='c'&&p.dShare&&r()<p.dShare){c.shape='d';c.rotSol=dPar(c.sol);c.rot=c.rotSol^1;c.conns=[0,1,2,3];inter++;continue}
     for(let rt2=0;rt2<4;rt2++)if(sameSet(rotConns(c.shape,rt2),c.sol)){c.rotSol=rt2;break}
     c.rot=(c.rotSol+(c.shape==='s'?1:1+Math.floor(r()*3)))%4;c.conns=rotConns(c.shape,c.rot);inter++}
    let nf=Math.round(L*p.fixedFrac);
@@ -474,7 +526,7 @@ function genLevel(s,l,G){
   for(let k=no;k<Math.min(free.length,no+p.decoyRot);k++){const c=free[k];c.t='rot';c.shape=r()<.5?'s':'c';c.rot=Math.floor(r()*4);c.conns=rotConns(c.shape,c.rot)}
   // tunnels. Kids: a hill over 1 (sometimes 2) straight bolted squares. Grown-ups: 2-4 squares that can hide curves and points.
   const r3=rngOf(((s*1000+l)*131+7)>>>0),tunnels=[];
-  const tunOk=c=>c&&c.sol&&!c.gem&&!c.signal&&!c.tun&&(c.t==='fixed'||c.t==='empty'||c.t==='rot'||(p.expert&&c.t==='switch'));
+  const tunOk=c=>c&&c.sol&&!c.gem&&!c.signal&&!c.tun&&!c.chg&&!c.merge&&c.shape!=='d'&&(c.t==='fixed'||c.t==='empty'||c.t==='rot'||(p.expert&&c.t==='switch'));
   const straight=c=>c.sol&&c.sol[0]===opp(c.sol[1]);
   const bury=run=>{const id=tunnels.length;for(const c of run){if(c.t!=='switch'){c.t='fixed';c.conns=c.sol.slice();delete c.shape;delete c.rot;delete c.rotSol}c.tun=id+1}tunnels.push({cells:run.map(c=>({x:c.x,y:c.y}))})};
   if(p.expert){
@@ -511,7 +563,7 @@ function genLevel(s,l,G){
    }
    return 1;
   });
-  return {s,l,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
+  return {s,l,speed:p.speed||1,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
    trains:routes.map((x,i)=>({friend:pick[i],cars:cars[i],depot:x.depot,dir:x.dir,station:x.path[x.path.length-1]})),
    tunnels,pirates:loop?[{loop:loop.map(c=>({x:c.x,y:c.y})),start:Math.floor(r()*loop.length),cars:p.pirateCars}]:[]};
  }
@@ -585,6 +637,7 @@ const sfx={
  arrive(){tone(784,.15,'sine',.1);tone(988,.25,'sine',.1,.12)},
  win(){[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.13))},
  nope(){tone(200,.12,'triangle',.06)},
+ cue(){tone(1046,.12,'sine',.12);tone(1318,.12,'sine',.12,.12);tone(1568,.2,'sine',.12,.24)},
  warp(){tone(300,.35,'sine',.1,0,1200);tone(600,.3,'triangle',.05,.05,1600)}
 };
 function speak(t){if(save.muted||!t)return;try{const u=new SpeechSynthesisUtterance(String(t));u.lang='en-GB';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
@@ -608,6 +661,8 @@ const INTRO={
  '3-1':['Traffic lights','Trains wait at a red light. Let the other train go past, then tap the light to make it green.'],
  '4-1':['Pirate trains!','The pirate train never stops. Wait at the red light until it has gone by, then tap to go.'],
  '5-1':['Super Mix','Everything all together, and the levels never run out.'],
+ '8-1':['Switch in time','The train goes past the same piece twice and needs it set a different way each time. When the train has gone by, the piece glows and an arrow points at it: tap it to change it before the train comes back!'],
+ '2-12':['Double curves','Some round pieces have two curves. Turn them so the curves point the right way. A train can use both curves, but only one train fits on a square at a time.'],
  '7-1':['Magic portals','A train that goes into a portal pops out of the other portal of the same colour. Trains can only go in through the open side.'],
  '6-1':['Grown-ups','Harder puzzles in the spirit of the classic rail maze games. Every gem must be collected before the trains get home, routes cross over themselves, and each use of Help costs a star.'],
  '0-1':['Matching trains','Take each train to the station with the same letter or number. Some stations are tricksters! Tap a train or a station to hear it.']
@@ -713,13 +768,13 @@ function makeRuns(state){
 }
 function startRun(){
  mode='run';nagged=false;
- LV.cells.forEach(c=>c.got=false);
+ LV.cells.forEach(c=>c.got=false);chgReset();
  runs=makeRuns('run');
  sfx.whistle();setGo();
 }
 function resetRun(){
  mode='edit';runs=[];
- LV.cells.forEach(c=>{c.got=false;if(c.signal)c.signal.red=true});
+ LV.cells.forEach(c=>{c.got=false;if(c.signal)c.signal.red=true});chgReset();
  closeModal();setGo();
 }
 function occupies(o,x,y){
@@ -759,6 +814,7 @@ function advance(tr){
  if(ex===null){hold();return crash(tr,c.t==='empty'&&!c.conns.length?`${nm} ran out of track!`:`${nm} came off the rails!`)}
  if(ex===4){tr.segs.push({x:nx,y:ny,entry,exit:4});return}
  if(ex===-1){tr.segs.push({x:nx,y:ny,entry,exit:-1});tr.stopAt=tr.segs.length-1+.85;tr.onStop='dead';grab(c);return}
+ if(!tr.pirate&&c.chg)c.enters=(c.enters||0)+1;
  tr.segs.push({x:nx,y:ny,entry,exit:ex});
  if(!tr.pirate)grab(c);
 }
@@ -779,7 +835,7 @@ function updateRuns(dt){
    if(tr.waitCell.signal.red){tr.waitT+=dt;if(tr.waitT>4&&!nagged){nagged=true;toast('Tap the red light when it is safe to go!')}continue}
    tr.waitCell=null;
   }
-  tr.s+=SPEED*(LV.expert?1.35:1)*(tr.pirate?LV.pirateSpeed:1)*dt;tr.puff+=dt;
+  tr.s+=SPEED*(LV.expert?1.35:1)*(LV.speed||1)*(tr.pirate?LV.pirateSpeed:1)*dt;tr.puff+=dt;
   if(tr.stopAt===null)while(tr.state==='run'&&!tr.waitCell&&tr.stopAt===null&&tr.s>=tr.segs.length)advance(tr);
   if(tr.state==='run'&&tr.stopAt!==null&&tr.s>=tr.stopAt){
    tr.s=tr.stopAt;
@@ -806,7 +862,16 @@ function win(){
 function starSvg(on){return `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?'#ffc400':'#e3e7ec'}" stroke="${on?'#e0a000':'#c8ced6'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`}
 
 /* ---------- help ---------- */
+// pieces that must be changed after the train has been through them once
+const chgOK=(c,k)=>c.t==='switch'?c.sel===c.chg.req[k]:sameSet(c.conns,c.chg.req[k]);
+const chgNeed=c=>Math.min(c.enters||0,c.chg.req.length-1);
+const cueOn=c=>mode==='run'&&c.chg&&!busy(c)&&!chgOK(c,chgNeed(c));
+function chgReset(){for(const c of LV.cells)if(c.chg){c.enters=0;c.cued=-1;
+ if(c.t==='switch')c.sel=c.chg.req[0];else{for(let q=0;q<4;q++)if(sameSet(rotConns(c.shape,q),c.chg.req[0])){c.rot=q;break}c.conns=rotConns(c.shape,c.rot)}}}
 function needsFix(c){
+ if(c.chg)return !chgOK(c,0);
+ if(c.merge)return false;
+ if(c.t==='rot'&&c.shape==='d')return c.sol?(c.rot%2)!==c.rotSol:false;
  if(c.t==='switch')return c.sel!==c.solSel;
  if(!c.sol)return false;
  if(c.t==='empty')return !(c.conns.length===2&&sameSet(c.conns,c.sol));
@@ -863,7 +928,9 @@ function drawRot(c,dt){
  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;circ(X+Math.cos(a)*cs*.38,Y+Math.sin(a)*cs*.38,cs*.03,'#7a4a24')}
  if(c.anim>0)c.anim=Math.max(0,c.anim-dt*6);
  ctx.save();ctx.translate(X,Y);ctx.rotate(-(c.anim||0)*Math.PI/2);ctx.translate(-X,-Y);
- track(c.x,c.y,c.conns[0],c.conns[1],'rot');ctx.restore();
+ if(c.shape==='d')dPairs(c.rot).forEach(q=>track(c.x,c.y,q[0],q[1],'rot'));
+ else track(c.x,c.y,c.conns[0],c.conns[1],'rot');
+ ctx.restore();
 }
 function drawSwitch(c){
  const X=c.x*cs,Y=c.y*cs;
@@ -1061,6 +1128,15 @@ function render(dt){
  }
  if(hintFx){hintFx.t-=dt;const c=hintFx.c;ctx.strokeStyle=`rgba(255,210,63,${Math.max(0,hintFx.t/1.6)})`;ctx.lineWidth=cs*.08;rr(c.x*cs+cs*.05,c.y*cs+cs*.05,cs*.9,cs*.9,cs*.15);ctx.stroke();if(hintFx.t<=0)hintFx=null}
  for(const c of LV.cells){if(c.t==='ob')drawObstacle(c);else if(c.t==='depot')drawDepot(c);else if(c.t==='station')drawStation(c);if(c.gem)drawGem(c);if(c.signal)drawSignal(c)}
+ // the "change me now!" cue for children: a glowing ring, a bouncing hand and a chime
+ if(!LV.expert)for(const c of LV.cells)if(cueOn(c)){
+  if(c.cued!==c.enters){c.cued=c.enters;sfx.cue()}
+  const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,a=.55+.4*Math.sin(tNow*8);
+  ctx.strokeStyle=`rgba(255,210,63,${a})`;ctx.lineWidth=cs*.09;rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.18);ctx.stroke();
+  const by=Y-cs*.62-Math.abs(Math.sin(tNow*5))*cs*.12;
+  ctx.fillStyle='#ffd23f';ctx.strokeStyle='#5a3d00';ctx.lineWidth=cs*.03;
+  ctx.beginPath();ctx.moveTo(X,by+cs*.2);ctx.lineTo(X-cs*.14,by);ctx.lineTo(X-cs*.06,by);ctx.lineTo(X-cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by);ctx.lineTo(X+cs*.14,by);ctx.closePath();ctx.fill();ctx.stroke();
+ }
  if(dragLast&&mode==='edit'){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
  const RS=runs.length?runs:makeRuns('idle');
  RS.forEach(drawTrain);drawTunnels();drawPortals();RS.forEach(drawTag);
@@ -1176,7 +1252,7 @@ $('snd').onclick=()=>{save.muted=!save.muted;persist();drawSnd();if(!save.muted)
 $('go').onclick=()=>{ac();if(!LV)return;if(mode==='edit')startRun();else resetRun()};
 $('clear').onclick=()=>{if(!LV)return;if(mode!=='edit')resetRun();LV.cells.forEach(c=>{if(c.t==='empty')c.conns=[]});sfx.click()};
 $('help').onclick=()=>{ac();if(LV)hint()};
-window.__rail={loadLevel,hint,startRun,get LV(){return LV},get mode(){return mode},get runs(){return runs}};
+window.__rail={loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs}};
 
 drawSnd();setTitle();
 resume(true);
