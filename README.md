@@ -8,3 +8,10 @@ A grid-based railway puzzle game for young children. Draw track, spin turntables
 - **Names**: the player's and friends' names can be entered in the game. They are stored only in that browser's local storage and are never sent anywhere. The page makes no network requests.
 
 The whole game is the single file `index.html`, with no dependencies. Levels are generated, so play is unlimited.
+
+## Installing as an app
+
+Both versions can be installed as apps (Add to Home Screen on iPhone/iPad, "Install app" in Chrome on Android). They work offline after the first visit and update themselves when online.
+
+- Main game: `/traingame/`, app name "Railway"
+- Test version: `/traingame/beta/`, app name "Rail Test" (orange TEST icon). It has its own offline copy and its own saved progress, so it never affects the main game.

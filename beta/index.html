@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#a34f00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rail Test">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>My Railway (test version)</title>
 <meta name="claude:search" content="A grid-based train track puzzle game for young children. Draw track, spin track pieces, flip points and work traffic lights to guide each named, coloured train to its matching station while avoiding pirate trains. Five stages of 20 levels plus an endless mix, and a learning game where lettered and numbered trains go to matching stations. No limit on plays. Similar to rail maze and pipe-connecting puzzle games.">
 <style>
@@ -599,7 +607,7 @@ const cleanName=s=>String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').t
 const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 function roster(){const a=[];for(const n of [names.me,...names.friends]){const c=cleanName(n);if(c&&!a.includes(c))a.push(c)}return a}
 const gameOpts=s=>({roster:roster(),me:cleanName(names.me)||null,learn:s===0?save.learn:null});
-function setTitle(){const me=cleanName(names.me),t=me?me+"'s "+SK.place:'My '+SK.place;$('skinb').textContent='Style: '+SK.label;$('ttl').textContent=t;document.title=t}
+function setTitle(){const me=cleanName(names.me),t=me?me+"'s "+SK.place:'My '+SK.place;$('skinb').textContent='Style: '+SK.label;$('ttl').textContent=t;document.title=t+' (test)'}
 
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d');
@@ -1528,6 +1536,10 @@ drawSnd();setTitle();
 resume(true);
 requestAnimationFrame(loop);
 })();
+</script>
+<script>
+/* Installable app: keep a copy for offline play. Ignored where service workers are not allowed. */
+try{if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
 </script>
 </body>
 </html>
