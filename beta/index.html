@@ -1067,7 +1067,7 @@ function drawCaboose(cp,f,shake,tilt,edge){
  ctx.restore();
 }
 function vehicleRail(tr){
- const f=tr.pirate?PIRATE:LV.trains[tr.i].friend,shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?0.35:0;
+ const f=tr.pirate?(SK.baddie||PIRATE):LV.trains[tr.i].friend,shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?0.35:0;
  const edge=isWhite(f)?'#9e9e9e':null;
  const ep=trainPos(tr,tr.s),nc=tr.cars||1;
  for(let k=nc;k>=1;k--){
@@ -1093,7 +1093,7 @@ function vehicleRail(tr){
  circ(cs*.19,0,cs*.08,'#333');circ(cs*.19,0,cs*.045,'#666');
  ctx.fillStyle='#2b2b2b';rr(cs*.29,-cs*.2,cs*.07,cs*.4,cs*.03);ctx.fill();
  circ(cs*.33,-cs*.12,cs*.035,'#fff6b0');circ(cs*.33,cs*.12,cs*.035,'#fff6b0');
- if(tr.pirate){ // flag on a mast
+ if(tr.pirate&&!SK.baddie){ // flag on a mast
   ctx.strokeStyle='#5a3d1e';ctx.lineWidth=cs*.03;ctx.beginPath();ctx.moveTo(-cs*.19,0);ctx.lineTo(-cs*.19,-cs*.34);ctx.stroke();
   ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-cs*.19,-cs*.34);ctx.lineTo(-cs*.42,-cs*.27);ctx.lineTo(-cs*.19,-cs*.2);ctx.closePath();ctx.fill();
   circ(-cs*.28,-cs*.27,cs*.03,'#fff');
@@ -1101,7 +1101,7 @@ function vehicleRail(tr){
  ctx.restore();
 }
 function drawTag(tr){
- const f=tr.pirate?PIRATE:LV.trains[tr.i].friend,ep=trainPos(tr,tr.s);
+ const f=tr.pirate?(SK.baddie||PIRATE):LV.trains[tr.i].friend,ep=trainPos(tr,tr.s);
  const big=!!f.learn,fs=Math.max(12,Math.round(cs*(big?0.3:.2))),txt=f.badge||f.name;ctx.font=`700 ${fs}px ${FONT}`;
  const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?0.46:.42);
  ctx.fillStyle=tr.pirate?'#111':'rgba(255,255,255,.96)';rr(ep.x-w/2,ty-fs*.72,w,fs*1.44,fs*.72);ctx.fill();
@@ -1168,7 +1168,7 @@ function drawDepot(c){SK.depot(c)}
 function drawStation(c){SK.station(c)}
 function drawTrain(tr){SK.vehicle(tr)}
 function track(x,y,a,b,style){SK.track(x,y,a,b,style)}
-const vf=tr=>tr.pirate?PIRATE:LV.trains[tr.i].friend;
+const vf=tr=>tr.pirate?(SK.baddie||PIRATE):LV.trains[tr.i].friend;
 // ---- trams ----
 const TBAND={fixed:'#5f6266',pirate:'#3b3d40',rot:'#8a8d91'};
 function trackTram(x,y,a,b,style){
@@ -1197,12 +1197,12 @@ function tramWires(){ // overhead wire along every piece of track, with a pole n
 }
 function tramBody(p,f,kind,shake,tilt,pirate){
  ctx.save();ctx.translate(p.x+shake,p.y);ctx.rotate(p.ang+(kind==='front'?tilt:tilt*.5));
- const L=cs*.29,Wd=cs*.17,body=pirate?'#262626':f.c,edge=isWhite(f)?'#9e9e9e':null;
+ const L=cs*.29,Wd=cs*.17,body=pirate&&!SK.baddie?'#262626':f.c,edge=isWhite(f)?'#9e9e9e':null;
  ctx.fillStyle='rgba(0,0,0,.2)';rr(-L+cs*.02,-Wd+cs*.03,2*L,2*Wd,Wd*.9);ctx.fill();
  ctx.fillStyle=body;rr(-L,-Wd,2*L,2*Wd,kind==='mid'?Wd*.35:Wd*.9);ctx.fill();
  ctx.strokeStyle=edge||(pirate?'#000':f.d);ctx.lineWidth=cs*.03;ctx.stroke();
  ctx.fillStyle='#e3f2fd';rr(-L*.74,-Wd*.86,L*1.48,Wd*.2,Wd*.1);ctx.fill();rr(-L*.74,Wd*.66,L*1.48,Wd*.2,Wd*.1);ctx.fill();   // thin side windows
- ctx.fillStyle=pirate?'#c62828':f.l;rr(-L*.66,-Wd*.16,L*1.32,Wd*.32,Wd*.16);ctx.fill();                                         // roof stripe
+ ctx.fillStyle=pirate&&!SK.baddie?'#c62828':f.l;rr(-L*.66,-Wd*.16,L*1.32,Wd*.32,Wd*.16);ctx.fill();                                         // roof stripe
  if(kind==='front'){
   ctx.fillStyle='#cfe8ff';rr(L*.66,-Wd*.72,L*.26,Wd*1.44,Wd*.3);ctx.fill();          // windscreen
   circ(L*.98,-Wd*.62,cs*.03,'#fff6b0');circ(L*.98,Wd*.62,cs*.03,'#fff6b0');
@@ -1213,7 +1213,7 @@ function tramBody(p,f,kind,shake,tilt,pirate){
   circ(-L*.98,-Wd*.62,cs*.03,'#ff3b30');circ(-L*.98,Wd*.62,cs*.03,'#ff3b30');
  }
  if(kind!=='front'){ctx.fillStyle='#3a3a3a';rr(L*.96,-Wd*.6,cs*.06,Wd*1.2,cs*.02);ctx.fill()}   // the bendy joint
- if(pirate&&kind==='front'){ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-L*.5,-Wd*.2);ctx.lineTo(-L*.95,-Wd*1.4);ctx.lineTo(-L*.5,-Wd*1.1);ctx.closePath();ctx.fill();circ(-L*.68,-Wd*.95,cs*.028,'#fff')}
+ if(pirate&&!SK.baddie&&kind==='front'){ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-L*.5,-Wd*.2);ctx.lineTo(-L*.95,-Wd*1.4);ctx.lineTo(-L*.5,-Wd*1.1);ctx.closePath();ctx.fill();circ(-L*.68,-Wd*.95,cs*.028,'#fff')}
  ctx.restore();
 }
 function vehicleTram(tr){
@@ -1402,6 +1402,10 @@ function titleBoat(c,w,h){
  });
 }
 // ---- Christmas: Santa's train and tram, snow everywhere ----
+const SCROOGE={name:'Scrooge',badge:'Scrooge',c:'#424242',d:'#1b1b1b',l:'#757575',pirate:true};
+// words for Scrooge in place of the pirates, written for the skin's own vehicle word (train or tram)
+const scroogeWords=w=>[[`Arrr! The pirate ${w}`,`Bah humbug! Scrooge's ${w}`],[`The pirate ${w} never stops`,`Scrooge's ${w} never stops`],[`The pirate ${w}`,`Scrooge's ${w}`],
+ [`Pirate ${w}s!`,`Scrooge's ${w}s!`],[`Pirate ${w[0].toUpperCase()+w.slice(1)}s`,`Scrooge ${w[0].toUpperCase()+w.slice(1)}s`],['Watch out for pirates!','Watch out for Scrooge!']];
 const SANTA={name:'Santa',title:"Santa's train",badge:'Santa',say:'Santa',c:'#d32f2f',d:'#7f0000',l:'#ffebee',santa:1};
 function applySanta(){
  if(!SK.santa||!LV||LV.kind!=='puzzle')return;
@@ -1448,7 +1452,11 @@ function obstacleXmas(c,houses){
   ctx.strokeStyle='#cfd8e3';ctx.lineWidth=cs*.015;ctx.beginPath();ctx.arc(X+m,Y+cs*.64,cs*.22,0,7);ctx.stroke();ctx.beginPath();ctx.arc(X+m,Y+cs*.34,cs*.15,0,7);ctx.stroke();
   circ(X+m-cs*.05,Y+cs*.31,cs*.02,'#222');circ(X+m+cs*.05,Y+cs*.31,cs*.02,'#222');
   ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(X+m,Y+cs*.35);ctx.lineTo(X+m+cs*.13,Y+cs*.38);ctx.lineTo(X+m,Y+cs*.39);ctx.fill();
-  ctx.fillStyle='#e53935';ctx.fillRect(X+m-cs*.14,Y+cs*.46,cs*.28,cs*.05);ctx.fillRect(X+m+cs*.06,Y+cs*.46,cs*.05,cs*.14);   // scarf
+  if(v>.5){ctx.fillStyle='#e53935';ctx.fillRect(X+m-cs*.14,Y+cs*.46,cs*.28,cs*.05);ctx.fillRect(X+m+cs*.06,Y+cs*.46,cs*.05,cs*.14)}   // red scarf
+  else{ // stripy purple and yellow scarf
+   for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#ffd23f':'#7b1fa2';ctx.fillRect(X+m-cs*.14+i*cs*.04,Y+cs*.46,cs*.04,cs*.05)}
+   for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#ffd23f':'#7b1fa2';ctx.fillRect(X+m+cs*.06,Y+cs*.51+i*cs*.035,cs*.05,cs*.035)}
+  }
   circ(X+m,Y+cs*.58,cs*.02,'#222');circ(X+m,Y+cs*.66,cs*.02,'#222');
   if(v>.5){ // about half of the snowmen wear a black top hat
    ctx.fillStyle='#1b1b1b';rr(X+m-cs*.15,Y+cs*.19,cs*.3,cs*.045,cs*.015);ctx.fill();   // brim
@@ -1458,7 +1466,11 @@ function obstacleXmas(c,houses){
  }
 }
 function santaBits(tr){ // Santa's hat on the cab and presents on every wagon
- if(tr.pirate)return;const f=vf(tr);if(!f.santa)return;
+ if(tr.pirate){ // Scrooge's black top hat
+  const p=trainPos(tr,tr.s);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);
+  circ(-cs*.17,0,cs*.12,'#111');circ(-cs*.17,0,cs*.085,'#2b2b2b');ctx.strokeStyle='#555';ctx.lineWidth=cs*.018;ctx.beginPath();ctx.arc(-cs*.17,0,cs*.085,0,7);ctx.stroke();
+  ctx.restore();return;
+ }const f=vf(tr);if(!f.santa)return;
  const nc=tr.cars||1,cols=['#ffd23f','#43a047','#1e88e5'];
  for(let k=1;k<=nc;k++){if(tr.s-CAR*k<0)continue;const q=trainPos(tr,tr.s-CAR*k);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);
   for(const [dx,col] of [[-.09,cols[k%3]],[.08,cols[(k+1)%3]]]){ctx.fillStyle=col;rr(cs*(dx-.065),-cs*.065,cs*.13,cs*.13,cs*.02);ctx.fill();ctx.fillStyle='#e53935';ctx.fillRect(cs*(dx-.012),-cs*.065,cs*.024,cs*.13);ctx.fillRect(cs*(dx-.065),-cs*.012,cs*.13,cs*.024)}
@@ -1483,13 +1495,13 @@ const SKINS={
   track:trackBoat,vehicle:vehicleBoat,depot:depotBoat,station:stationBoat,obstacle:obstacleBoat,title:titleBoat,
   start(){tone(196,.45,'sawtooth',.05);tone(247,.45,'sawtooth',.04);tone(196,.6,'sawtooth',.05,.55);tone(247,.6,'sawtooth',.04,.55)}}   // a deep horn
 };
-SKINS.xrail=Object.assign({},SKINS.rail,{label:'Santa Train',place:'Christmas Railway',santa:true,snow:true,ground:['#f1f6fb','#e6eef7'],dot:'rgba(110,140,175,.35)',groundDeco:sparkle,
+SKINS.xrail=Object.assign({},SKINS.rail,{baddie:SCROOGE,phrases:scroogeWords('train'),label:'Santa Train',place:'Christmas Railway',santa:true,snow:true,ground:['#f1f6fb','#e6eef7'],dot:'rgba(110,140,175,.35)',groundDeco:sparkle,
  ballast:{def:'#e9eff6',fixed:'#d5dde6',pirate:'#9aa3ad',rot:'#eef3f8'},hill:['#d9e5f1','#f2f6fb','#ffffff'],
  obn:['a Christmas tree','a snowy rock','the frozen pond','a pile of presents','a snowman'],
  track:(x,y,a,b,s)=>{trackRail(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleRail(tr);santaBits(tr)},
  depot:c=>{depotRail(c);snowRoof(c)},station:c=>{stationRail(c);snowCap(c)},obstacle:c=>obstacleXmas(c,false),
  title:(c,w,h)=>{titleRail(c,w,h);titleSnow(c,w,h)},start:jingle});
-SKINS.xtram=Object.assign({},SKINS.tram,{label:'Santa Tram',place:'Christmas Tramway',santa:true,snow:true,ground:['#eef2f6','#e3e9ef'],dot:'rgba(110,140,175,.35)',groundDeco:c=>{cobbles(c);sparkle(c)},
+SKINS.xtram=Object.assign({},SKINS.tram,{baddie:SCROOGE,phrases:scroogeWords('tram'),label:'Santa Tram',place:'Christmas Tramway',santa:true,snow:true,ground:['#eef2f6','#e3e9ef'],dot:'rgba(110,140,175,.35)',groundDeco:c=>{cobbles(c);sparkle(c)},
  hill:['#d9e5f1','#f2f6fb','#ffffff'],
  obn:['a Christmas tree','a snowy house','the frozen fountain','a pile of presents','a snowman'],
  track:(x,y,a,b,s)=>{trackTram(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleTram(tr);santaBits(tr)},
