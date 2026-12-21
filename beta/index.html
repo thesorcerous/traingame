@@ -1450,6 +1450,11 @@ function obstacleXmas(c,houses){
   ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(X+m,Y+cs*.35);ctx.lineTo(X+m+cs*.13,Y+cs*.38);ctx.lineTo(X+m,Y+cs*.39);ctx.fill();
   ctx.fillStyle='#e53935';ctx.fillRect(X+m-cs*.14,Y+cs*.46,cs*.28,cs*.05);ctx.fillRect(X+m+cs*.06,Y+cs*.46,cs*.05,cs*.14);   // scarf
   circ(X+m,Y+cs*.58,cs*.02,'#222');circ(X+m,Y+cs*.66,cs*.02,'#222');
+  if(v>.5){ // about half of the snowmen wear a black top hat
+   ctx.fillStyle='#1b1b1b';rr(X+m-cs*.15,Y+cs*.19,cs*.3,cs*.045,cs*.015);ctx.fill();   // brim
+   rr(X+m-cs*.095,Y+cs*.02,cs*.19,cs*.18,cs*.02);ctx.fill();                           // crown
+   ctx.fillStyle='#c62828';ctx.fillRect(X+m-cs*.095,Y+cs*.15,cs*.19,cs*.035);          // red band
+  }
  }
 }
 function santaBits(tr){ // Santa's hat on the cab and presents on every wagon
