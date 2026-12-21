@@ -156,13 +156,18 @@ const CARG=.62;   // gap between carriages, in squares
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const GROUPS=['BDPR','MNW','EF','OQCG','ILT','UV','KX','SZ','HN'];
 const LGROUPS=['BDPQ','MNUWH','ILJT','CEO','FT','VWY','AG','SZ'];   // look-alikes in lower case
+// pictures for toddlers: everyday things that look nothing alike
+const PICS={apple:'\u{1F34E}',banana:'\u{1F34C}',fish:'\u{1F41F}',dog:'\u{1F436}',cat:'\u{1F431}',duck:'\u{1F986}',cow:'\u{1F42E}',pig:'\u{1F437}',
+ frog:'\u{1F438}',car:'\u{1F697}',bus:'\u{1F68C}',ball:'\u{26BD}',star:'\u{2B50}',flower:'\u{1F338}',balloon:'\u{1F388}',teddy:'\u{1F9F8}',house:'\u{1F3E0}',moon:'\u{1F319}'};
 function labelPool(L){
+ if(L.what==='pictures')return Object.keys(PICS);
  const nums=Array.from({length:L.max||10},(_,i)=>String(i+1));
  return L.what==='numbers'?nums:L.what==='both'?LETTERS.concat(nums):LETTERS.slice();
 }
 const isNum=x=>/^\d+$/.test(x);
 // How a letter/number shows on the train and on its station. lcase: 'lower' | 'upper' | 'mix'
 function views(x,L,l,r){
+ if(PICS[x])return {tr:PICS[x],st:{t:PICS[x],pic:1}};
  if(isNum(x))return {tr:x,st:L.dots&&+x<=10?{dots:+x}:{t:x}};
  const lo=x.toLowerCase();
  if(L.lcase==='upper')return {tr:x,st:{t:x}};
@@ -183,11 +188,11 @@ function makeDescs(r,n,G,nd,l){
  const cols=shuffle(PALETTE.map((_,i)=>i),r);
  if(G&&G.learn){
   const pool=labelPool(G.learn),labs=shuffle(pool.slice(),r).slice(0,n),used=new Set(labs),dec=[];
-  const trains=labs.map((x,i)=>{const v=views(x,G.learn,l||1,r);return Object.assign({},PALETTE[cols[i%cols.length]],{name:x,title:'Train '+v.tr,badge:v.tr,st:v.st,say:x,learn:1})});
+  const trains=labs.map((x,i)=>{const v=views(x,G.learn,l||1,r);return Object.assign({},PALETTE[cols[i%cols.length]],{name:x,title:PICS[x]?'The '+x+' train':'Train '+v.tr,badge:v.tr,st:v.st,say:x,learn:1})});
   for(let k=0;k<nd;k++){
    const pair=trains[k%n],lowSt=!!(pair.st.t&&pair.st.t!==pair.st.t.toUpperCase());
    const x=confusable(labs[k%n],r,used,pool,lowSt);if(x===undefined)break;used.add(x);
-   let st;if(isNum(x))st=views(x,G.learn,l||1,r).st;else st={t:lowSt?x.toLowerCase():x};
+   let st;if(isNum(x)||PICS[x])st=views(x,G.learn,l||1,r).st;else st={t:lowSt?x.toLowerCase():x};
    dec.push({st,say:x});
   }
   return {trains,dec};
@@ -990,7 +995,7 @@ function drawLab(lab,X,Y,size,col){
   for(let rw=0;rw<rows;rw++)for(let k=0;k<5;k++){ctx.strokeRect(ox+k*g,oy+rw*g,g,g);if(rw*5+k<n)circ(ox+k*g+g/2,oy+rw*g+g/2,g*.36,col)}
   return;
  }
- const t=lab.t,len=t.length;
+ const t=lab.t,len=lab.pic?1:t.length;
  ctx.fillStyle=col;ctx.font=`700 ${Math.round(size*(len===1?1:len===2?0.78:.6))}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,X,Y+size*.05);
 }
 function stationRail(c){
@@ -1581,9 +1586,10 @@ $('mcard').addEventListener('click',e=>{
 function showLearn(){
  const L=save.learn,seg=(key,val,label)=>`<button class="sg${L[key]===val?' on':''}" data-set="${key}:${val}">${label}</button>`;
  showModal(`<h2>ABC 123</h2><p>Take each train to its matching station.</p>
- <div class="opt"><b>Use</b><div class="row">${seg('what','letters','ABC')}${seg('what','numbers','123')}${seg('what','both','Both')}</div></div>
- ${L.what!=='numbers'?`<div class="opt"><b>Letters</b><div class="row">${seg('lcase','lower','abc')}${seg('lcase','upper','ABC')}${seg('lcase','mix','Mix')}</div><small>Mix starts with matching letters, then slowly brings in big-to-small pairs (A to a).</small></div>`:''}
- ${L.what!=='letters'?`<div class="opt"><b>Numbers up to</b><div class="row">${seg('max',10,'10')}${seg('max',20,'20')}${seg('max',50,'50')}</div></div>
+ <div class="opt"><b>Use</b><div class="row">${seg('what','letters','ABC')}${seg('what','numbers','123')}${seg('what','both','Both')}${seg('what','pictures','\u{1F34E}\u{1F436}')}</div></div>
+ ${L.what==='pictures'?'<p class="note">Pictures: each train has a picture, like an apple or a dog. Take it to the station with the same picture. Tap a train or station to hear its name.</p>':''}
+ ${L.what!=='numbers'&&L.what!=='pictures'?`<div class="opt"><b>Letters</b><div class="row">${seg('lcase','lower','abc')}${seg('lcase','upper','ABC')}${seg('lcase','mix','Mix')}</div><small>Mix starts with matching letters, then slowly brings in big-to-small pairs (A to a).</small></div>`:''}
+ ${L.what!=='letters'&&L.what!=='pictures'?`<div class="opt"><b>Numbers up to</b><div class="row">${seg('max',10,'10')}${seg('max',20,'20')}${seg('max',50,'50')}</div></div>
  <div class="opt"><b>Number stations</b><div class="row">${seg('dots',false,'Numbers')}${seg('dots',true,'Dots')}</div><small>Dots: stations up to 10 show a ten-frame of dots.</small></div>`:''}
  <div class="row"><button class="pill alt" data-a="close">Back</button><button class="pill" data-a="learn">Play</button></div>`);
 }
