@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Rail Test">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>My Railway (test version)</title>
-<meta name="claude:search" content="A grid-based train track puzzle game for young children. Draw track, spin track pieces, flip points and work traffic lights to guide each named, coloured train to its matching station while avoiding pirate trains. Five stages of 20 levels plus an endless mix, and a learning game where lettered and numbered trains go to matching stations. No limit on plays. Similar to rail maze and pipe-connecting puzzle games.">
+<meta name="claude:search" content="A grid-based train track puzzle game for young children, with a matching game for letters, numbers and pictures. Draw track, spin track pieces, flip points and work traffic lights to guide each named, coloured train to its matching station while avoiding pirate trains. Five stages of 20 levels plus an endless mix, and a learning game where lettered and numbered trains go to matching stations. No limit on plays. Similar to rail maze and pipe-connecting puzzle games.">
 <style>
 :root{--sky:#7fd0ff;--grass:#5cb85c;--deep:#1d5c8f;--ink:#17324d;--sun:#ffd23f;--go:#2fb34a;--red:#e53935;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
@@ -128,7 +128,7 @@ body.xmas #app{background:linear-gradient(#7aa9dc 0,#d6e6f6 60%,#eef4fa 60%)}
  <p>Build the track. Get everyone home!</p>
  <div class="row">
   <button class="pill" id="play">Puzzles</button>
-  <button class="pill blue" id="learnb">ABC 123</button>
+  <button class="pill blue" id="learnb">ABC 123 🍎</button>
  </div>
  <div class="row">
   <button class="pill alt sm" id="pick">Levels</button>
@@ -681,13 +681,13 @@ const INTRO={
  '2-12':['Double curves','Some round pieces have two curves. Turn them so the curves point the right way. A train can use both curves, but only one train fits on a square at a time.'],
  '7-1':['Magic portals','A train that goes into a portal pops out of the other portal of the same colour. Trains can only go in through the open side.'],
  '6-1':['Grown-ups','Harder puzzles in the spirit of the classic rail maze games. Every gem must be collected before the trains get home, routes cross over themselves, and each use of Help costs a star.'],
- '0-1':['Matching trains','Take each train to the station with the same letter or number. Some stations are tricksters! Tap a train or a station to hear it.']
+ '0-1':['Matching trains','Take each train to the station with the same letter, number or picture. Some stations are tricksters! Tap a train or a station to hear it.']
 };
 function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
 function loadLevel(s,l,quiet){
  LV=genLevel(s,l,gameOpts(s));applySanta();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
  if(s>=1&&s!==6)save.cur={s,l};persist();
- $('lvl').textContent=s===0?`ABC 123 · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
+ $('lvl').textContent=s===0?`${save.learn.what==='pictures'?'Pictures':save.learn.what==='numbers'?'Numbers':save.learn.what==='both'?'Letters and numbers':'Letters'} · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
  const ns=LV.trains.map(t=>t.friend.name);
  $('task').textContent=s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${ns[0]}'s train home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'');
  if(LV.expert)$('task').textContent='Collect every gem and get everyone home';
@@ -1585,7 +1585,7 @@ $('mcard').addEventListener('click',e=>{
 });
 function showLearn(){
  const L=save.learn,seg=(key,val,label)=>`<button class="sg${L[key]===val?' on':''}" data-set="${key}:${val}">${label}</button>`;
- showModal(`<h2>ABC 123</h2><p>Take each train to its matching station.</p>
+ showModal(`<h2>Letters, numbers and pictures</h2><p>Take each train to its matching station.</p>
  <div class="opt"><b>Use</b><div class="row">${seg('what','letters','ABC')}${seg('what','numbers','123')}${seg('what','both','Both')}${seg('what','pictures','\u{1F34E}\u{1F436}')}</div></div>
  ${L.what==='pictures'?'<p class="note">Pictures: each train has a picture, like an apple or a dog. Take it to the station with the same picture. Tap a train or station to hear its name.</p>':''}
  ${L.what!=='numbers'&&L.what!=='pictures'?`<div class="opt"><b>Letters</b><div class="row">${seg('lcase','lower','abc')}${seg('lcase','upper','ABC')}${seg('lcase','mix','Mix')}</div><small>Mix starts with matching letters, then slowly brings in big-to-small pairs (A to a).</small></div>`:''}
