@@ -1291,7 +1291,7 @@ const WATER={fixed:['#9c7b6b','#3d8fd6'],pirate:['#5f5f5f','#2a5f8f'],rot:['#bfb
 function trackBoat(x,y,a,b,style){
  const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
  const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
- const C=WATER[style]||['#c8b99a','#3d8fd6'];
+ const C=(SK.water&&(SK.water[style]||SK.water.def))||WATER[style]||['#c8b99a','#3d8fd6'];
  ctx.lineCap='butt';
  line(0,cs*.58,C[0]);                       // stone (or brick) banks
  line(0,cs*.44,C[1]);                       // the water
@@ -1317,7 +1317,7 @@ function boatBody(p,f,kind,shake,tilt,pirate){
  }
  const L=cs*.3,Wd=cs*.15;
  ctx.fillStyle='rgba(0,0,0,.2)';ctx.save();ctx.translate(cs*.02,cs*.03);hullPath(L,Wd,kind==='front'?1.05:.85);ctx.fill();ctx.restore();
- if(pirate&&kind==='front'){ // a little pirate ship
+ if(pirate&&kind==='front'&&!SK.baddie){ // a little pirate ship
   ctx.fillStyle='#3e2723';hullPath(L,Wd*1.1,1.1);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=cs*.025;ctx.stroke();
   ctx.fillStyle='#8d6e63';hullPath(L*.82,Wd*.75,1.05);ctx.fill();
   ctx.fillStyle='#f5f0e1';for(const x of [-.12,.1]){ctx.beginPath();ctx.ellipse(cs*x,0,cs*.05,cs*.2,0,0,7);ctx.fill()}     // sails from above
@@ -1359,8 +1359,8 @@ function stationBoat(c){
  const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,pulse=mode==='edit'?1+Math.sin(tNow*3)*.03:1,learn=LV.kind==='learn';
  const arrived=c.train>=0&&runs.some(r=>r.i===c.train&&r.state==='arrived');
  const f=learn?null:LV.trains[c.train].friend,col=learn?'#37474f':(isWhite(f)?'#9e9e9e':f.c);
- ctx.fillStyle='#c8b99a';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.2);ctx.fill();        // a little mooring basin
- ctx.fillStyle='#3d8fd6';rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.fill();
+ ctx.fillStyle=SK.water?SK.water.def[0]:'#c8b99a';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.2);ctx.fill();        // a little mooring basin
+ ctx.fillStyle=SK.water?SK.water.def[1]:'#3d8fd6';rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.fill();
  ctx.strokeStyle='#a1887f';ctx.lineWidth=cs*.07;rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.stroke();  // wooden jetty around it
  for(const [px,py] of [[.14,.14],[.86,.14],[.14,.86],[.86,.86]])circ((c.x+px)*cs,(c.y+py)*cs,cs*.045,'#4e342e');       // bollards
  circ(X,Y,cs*.28*pulse,col);circ(X,Y,cs*.21*pulse,'#fff');
@@ -1384,7 +1384,7 @@ function obstacleBoat(c){
 function daisies(c){if(c.t!=='empty'||c.conns.length||c.deco<.55)return;const X=c.x*cs,Y=c.y*cs;for(const [a,b] of [[.25,.3],[.7,.62],[.4,.78]]){circ(X+a*cs,Y+b*cs,cs*.025,'#fff');circ(X+a*cs,Y+b*cs,cs*.01,'#ffd23f')}}
 function titleBoat(c,w,h){
  const gy=h*.72;
- c.fillStyle='#c8b99a';c.fillRect(0,gy-8,w,6);c.fillStyle='#3d8fd6';c.fillRect(0,gy-2,w,h-gy+2);
+ c.fillStyle=SK.water?SK.water.def[0]:'#c8b99a';c.fillRect(0,gy-8,w,6);c.fillStyle=SK.water?SK.water.def[1]:'#3d8fd6';c.fillRect(0,gy-2,w,h-gy+2);
  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;for(let x=-((tNow*40)%40);x<w;x+=40){c.beginPath();c.moveTo(x,gy+14);c.quadraticCurveTo(x+10,gy+10,x+20,gy+14);c.stroke()}
  const list=titleList();
  const span=list.length*86+600,sp=(tNow*70)%(w+span)-300;
@@ -1663,6 +1663,14 @@ SKINS.xtram=Object.assign({},SKINS.tram,{baddie:SCROOGE,phrases:scroogeWords('tr
  track:(x,y,a,b,s)=>{trackTram(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleTram(tr);santaBits(tr)},
  depot:c=>{depotTram(c);snowRoof(c)},station:c=>{stationTram(c);snowCap(c)},obstacle:c=>obstacleXmas(c,true),
  title:(c,w,h)=>{titleTram(c,w,h);titleSnow(c,w,h)},start:jingle});
+SKINS.xboat=Object.assign({},SKINS.boat,{label:'Santa Boats',place:'Christmas Canal',santa:true,snow:true,baddie:SCROOGE,
+ phrases:scroogeWords('boat').concat(SKINS.boat.phrases),
+ ground:['#f1f6fb','#e6eef7'],dot:'rgba(110,140,175,.35)',groundDeco:sparkle,disc:['#cfd8e3','#eef3f8'],hill:['#d9e5f1','#f2f6fb','#ffffff'],
+ water:{def:['#eef3f8','#8cc4ee'],fixed:['#d5dde6','#8cc4ee'],pirate:['#a7b0ba','#6f9cc4'],rot:['#e6ecf3','#97cbf0']},   // snowy banks, icy water
+ obn:['a Christmas tree','a snowy rock','the frozen pond','a pile of presents','a snowman'],
+ track:(x,y,a,b,s)=>{trackBoat(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleBoat(tr);santaBits(tr)},
+ depot:c=>{depotBoat(c);snowRoof(c)},station:c=>{stationBoat(c);snowCap(c)},obstacle:c=>obstacleXmas(c,false),
+ title:(c,w,h)=>{titleBoat(c,w,h);titleSnow(c,w,h)},start:jingle});
 let SK=SKINS[save.skin]||SKINS.rail;
 // the skin's own words: train -> tram (keeps capitals and plurals)
 function W(s){
