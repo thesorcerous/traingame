@@ -30,6 +30,10 @@ R("const levelOpen=(s,l)=>l>=1&&(endless(s)||l<=20);   // test version: every le
 R("Finish stage ${s===5||s===7?4:SNUM[s]-1} to open this one","Finish stage ${s===5||s===7?4:s===8?SNUM[7]:SNUM[s]-1} to open this one")
 R("const hi=endless(s)?Math.max(40,prog(s)+10):20;","const hi=endless(s)?Math.max(s===6?12:20,prog(s)+4):20;")
 R("document.title=t+' (test)'}","document.title=t}")
+# Styles still being tried out in the test version stay out of the main game. Remove a name here to release it.
+NOT_YET_RELEASED=['road']
+R("const TESTING=true;","const TESTING=false;")
+R("const HIDE_SKINS=[];","const HIDE_SKINS="+repr(NOT_YET_RELEASED).replace("'",'"')+";")
 for bad in ('railway-beta','Test version','(test version)','Rail Test'):
     if bad in h: sys.exit(f'promote: {bad!r} is still in the main game')
 open('index.html','w',encoding='utf-8').write(h)

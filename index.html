@@ -686,11 +686,11 @@ const INTRO={
 };
 function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
 function loadLevel(s,l,quiet){
- LV=genLevel(s,l,gameOpts(s));applySanta();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ LV=genLevel(s,l,gameOpts(s));applySanta();applyRoad();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
  if(s>=1&&s!==6)save.cur={s,l};persist();
  $('lvl').textContent=s===0?`${save.learn.what==='pictures'?'Pictures':save.learn.what==='numbers'?'Numbers':save.learn.what==='both'?'Letters and numbers':'Letters'} · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
  const ns=LV.trains.map(t=>t.friend.name);
- $('task').textContent=s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${ns[0]}'s train home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'');
+ $('task').textContent=s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${LV.trains[0].friend.title} home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'');
  if(LV.expert)$('task').textContent='Collect every gem and get everyone home';
  $('task').textContent=W($('task').textContent);
  $('help').classList.remove('glow');
@@ -861,7 +861,7 @@ function updateRuns(dt){
    else crash(tr,`${tName(tr)} ran out of track!`);
   }
   if(SK.sparks){if(tr.state==='run'&&!tr.waitCell&&tr.puff>.45){tr.puff=0;if(Math.random()<.55){const p=trainPos(tr,tr.s);particles.push({x:p.x+(Math.random()-.5)*cs*.1,y:p.y+(Math.random()-.5)*cs*.1,vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,r:cs*.035,life:.35,col:'spark'})}}}
-  else if(tr.state==='run'&&!tr.waitCell&&tr.puff>.28){tr.puff=0;const p=trainPos(tr,tr.s),a=p.ang;particles.push({x:p.x+Math.cos(a)*cs*.1,y:p.y+Math.sin(a)*cs*.1,vx:(Math.random()-.5)*10,vy:-18,r:cs*.07,life:1,col:tr.pirate?'psmoke':'smoke'});
+  else if(!(SK.noSmoke&&SK.noSmoke(tr))&&tr.state==='run'&&!tr.waitCell&&tr.puff>.28){tr.puff=0;const p=trainPos(tr,tr.s),a=p.ang;particles.push({x:p.x+Math.cos(a)*cs*.1,y:p.y+Math.sin(a)*cs*.1,vx:(Math.random()-.5)*10,vy:-18,r:cs*.07,life:1,col:tr.pirate?'psmoke':'smoke'});
    if(SK.wake){const q=trainPos(tr,Math.max(0,tr.s-.35)),qc=cellAt(Math.floor(q.x/cs),Math.floor(q.y/cs));if(!(qc&&qc.tun))particles.push({x:q.x,y:q.y,vx:0,vy:0,r:cs*.06,life:.9,col:'ripple'})}}
  }
  if(mode==='run'&&runs.filter(t=>!t.pirate).every(t=>t.state==='arrived'))win();
@@ -1292,7 +1292,7 @@ const WATER={fixed:['#9c7b6b','#3d8fd6'],pirate:['#5f5f5f','#2a5f8f'],rot:['#bfb
 function trackBoat(x,y,a,b,style){
  const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
  const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
- const C=WATER[style]||['#c8b99a','#3d8fd6'];
+ const C=(SK.water&&(SK.water[style]||SK.water.def))||WATER[style]||['#c8b99a','#3d8fd6'];
  ctx.lineCap='butt';
  line(0,cs*.58,C[0]);                       // stone (or brick) banks
  line(0,cs*.44,C[1]);                       // the water
@@ -1318,7 +1318,7 @@ function boatBody(p,f,kind,shake,tilt,pirate){
  }
  const L=cs*.3,Wd=cs*.15;
  ctx.fillStyle='rgba(0,0,0,.2)';ctx.save();ctx.translate(cs*.02,cs*.03);hullPath(L,Wd,kind==='front'?1.05:.85);ctx.fill();ctx.restore();
- if(pirate&&kind==='front'){ // a little pirate ship
+ if(pirate&&kind==='front'&&!SK.baddie){ // a little pirate ship
   ctx.fillStyle='#3e2723';hullPath(L,Wd*1.1,1.1);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=cs*.025;ctx.stroke();
   ctx.fillStyle='#8d6e63';hullPath(L*.82,Wd*.75,1.05);ctx.fill();
   ctx.fillStyle='#f5f0e1';for(const x of [-.12,.1]){ctx.beginPath();ctx.ellipse(cs*x,0,cs*.05,cs*.2,0,0,7);ctx.fill()}     // sails from above
@@ -1360,8 +1360,8 @@ function stationBoat(c){
  const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,pulse=mode==='edit'?1+Math.sin(tNow*3)*.03:1,learn=LV.kind==='learn';
  const arrived=c.train>=0&&runs.some(r=>r.i===c.train&&r.state==='arrived');
  const f=learn?null:LV.trains[c.train].friend,col=learn?'#37474f':(isWhite(f)?'#9e9e9e':f.c);
- ctx.fillStyle='#c8b99a';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.2);ctx.fill();        // a little mooring basin
- ctx.fillStyle='#3d8fd6';rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.fill();
+ ctx.fillStyle=SK.water?SK.water.def[0]:'#c8b99a';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.2);ctx.fill();        // a little mooring basin
+ ctx.fillStyle=SK.water?SK.water.def[1]:'#3d8fd6';rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.fill();
  ctx.strokeStyle='#a1887f';ctx.lineWidth=cs*.07;rr(c.x*cs+cs*.12,c.y*cs+cs*.12,cs*.76,cs*.76,cs*.16);ctx.stroke();  // wooden jetty around it
  for(const [px,py] of [[.14,.14],[.86,.14],[.14,.86],[.86,.86]])circ((c.x+px)*cs,(c.y+py)*cs,cs*.045,'#4e342e');       // bollards
  circ(X,Y,cs*.28*pulse,col);circ(X,Y,cs*.21*pulse,'#fff');
@@ -1385,7 +1385,7 @@ function obstacleBoat(c){
 function daisies(c){if(c.t!=='empty'||c.conns.length||c.deco<.55)return;const X=c.x*cs,Y=c.y*cs;for(const [a,b] of [[.25,.3],[.7,.62],[.4,.78]]){circ(X+a*cs,Y+b*cs,cs*.025,'#fff');circ(X+a*cs,Y+b*cs,cs*.01,'#ffd23f')}}
 function titleBoat(c,w,h){
  const gy=h*.72;
- c.fillStyle='#c8b99a';c.fillRect(0,gy-8,w,6);c.fillStyle='#3d8fd6';c.fillRect(0,gy-2,w,h-gy+2);
+ c.fillStyle=SK.water?SK.water.def[0]:'#c8b99a';c.fillRect(0,gy-8,w,6);c.fillStyle=SK.water?SK.water.def[1]:'#3d8fd6';c.fillRect(0,gy-2,w,h-gy+2);
  c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;for(let x=-((tNow*40)%40);x<w;x+=40){c.beginPath();c.moveTo(x,gy+14);c.quadraticCurveTo(x+10,gy+10,x+20,gy+14);c.stroke()}
  const list=titleList();
  const span=list.length*86+600,sp=(tNow*70)%(w+span)-300;
@@ -1486,6 +1486,152 @@ function santaBits(tr){ // Santa's hat on the cab and presents on every wagon
  ctx.restore();
 }
 function jingle(){for(let i=0;i<9;i++)tone(2100+Math.random()*700,.09,'triangle',.045,i*.07+Math.random()*.02)}
+// ---- roads: cars towing caravans, bendy buses, tractors with hay trailers ----
+const VKINDS=['car','bus','tractor'];
+const vhash=s=>{let n=0;for(const ch of String(s))n=(n*31+ch.charCodeAt(0))>>>0;return n};
+function applyRoad(){ // every friend always drives the same kind of vehicle
+ if(!SK.road||!LV)return;
+ for(const t of LV.trains){const f=t.friend;f.vkind=VKINDS[vhash(f.name)%3];if(LV.kind==='puzzle')f.title=f.name+"'s "+f.vkind}
+}
+const MONSTER={name:'Monster!',badge:'Monster truck',c:'#558b2f',d:'#1b1b1b',l:'#9ccc65',pirate:true};
+const ROADC={fixed:'#4a4f54',pirate:'#6d4c41',rot:'#5f6368'};
+function trackRoad(x,y,a,b,style){
+ const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
+ const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ ctx.lineCap='butt';
+ line(0,cs*.62,'#b9bcbf');                                  // kerbs
+ line(0,cs*.52,ROADC[style]||'#565c62');                    // the road
+ if(style!=='pirate'){line(-cs*.21,cs*.02,'rgba(255,255,255,.75)');line(cs*.21,cs*.02,'rgba(255,255,255,.75)')}
+ ctx.setLineDash([cs*.09,cs*.09]);line(0,cs*.03,style==='pirate'?'rgba(255,255,255,.25)':'#f5f5f5');ctx.setLineDash([]);
+ if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#fff':'#e53935';ctx.fillRect(-cs*.04,-cs*.26+i*cs*.13,cs*.08,cs*.13)}ctx.restore()}   // road closed
+ ctx.lineCap='round';
+}
+function wheel(x,y,w,h2){ctx.fillStyle='#1d1d1d';rr(x-w/2,y-h2/2,w,h2,Math.min(w,h2)*.3);ctx.fill()}
+function roadBody(p,f,kind,shake,tilt,last){
+ ctx.save();ctx.translate(p.x+shake,p.y);ctx.rotate(p.ang+(kind==='car'||kind==='bus'||kind==='tractor'||kind==='monster'?tilt:tilt*.5));
+ const edge=isWhite(f)?'#9e9e9e':(f.d||'#222'),glass='#bfe3ff';
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(-cs*.27,-cs*.16,cs*.58,cs*.38,cs*.08);ctx.fill();
+ if(kind==='car'){
+  for(const [wx,wy] of [[-.16,-.17],[.15,-.17],[-.16,.17],[.15,.17]])wheel(cs*wx,cs*wy,cs*.1,cs*.06);
+  ctx.fillStyle=f.c;rr(-cs*.27,-cs*.16,cs*.56,cs*.32,cs*.1);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke();
+  ctx.fillStyle=glass;rr(cs*.06,-cs*.12,cs*.09,cs*.24,cs*.03);ctx.fill();rr(-cs*.21,-cs*.11,cs*.06,cs*.22,cs*.02);ctx.fill();
+  ctx.fillStyle=f.l;rr(-cs*.13,-cs*.12,cs*.17,cs*.24,cs*.04);ctx.fill();
+  circ(cs*.27,-cs*.1,cs*.03,'#fff6b0');circ(cs*.27,cs*.1,cs*.03,'#fff6b0');
+ }else if(kind==='bus'||kind==='busmid'){
+  for(const [wx,wy] of [[-.18,-.18],[.16,-.18],[-.18,.18],[.16,.18]])wheel(cs*wx,cs*wy,cs*.1,cs*.05);
+  ctx.fillStyle=f.c;rr(-cs*.3,-cs*.17,cs*.6,cs*.34,cs*.05);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke();
+  ctx.fillStyle='#e3f2fd';rr(-cs*.25,-cs*.155,cs*.48,cs*.05,cs*.02);ctx.fill();rr(-cs*.25,cs*.105,cs*.48,cs*.05,cs*.02);ctx.fill();   // side windows
+  ctx.fillStyle=f.l;rr(-cs*.2,-cs*.07,cs*.36,cs*.14,cs*.04);ctx.fill();                                                          // roof
+  if(kind==='bus'){ctx.fillStyle=glass;rr(cs*.24,-cs*.14,cs*.05,cs*.28,cs*.02);ctx.fill();circ(cs*.3,-cs*.12,cs*.025,'#fff6b0');circ(cs*.3,cs*.12,cs*.025,'#fff6b0')}
+  else{ctx.fillStyle='#333';for(let i=0;i<3;i++)ctx.fillRect(cs*(.27+i*.025),-cs*.15,cs*.012,cs*.3)}                              // bendy-bus bellows
+ }else if(kind==='tractor'){
+  wheel(-cs*.12,-cs*.17,cs*.2,cs*.09);wheel(-cs*.12,cs*.17,cs*.2,cs*.09);wheel(cs*.17,-cs*.12,cs*.1,cs*.05);wheel(cs*.17,cs*.12,cs*.1,cs*.05);
+  ctx.fillStyle=f.c;rr(cs*.0,-cs*.08,cs*.27,cs*.16,cs*.04);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=cs*.02;ctx.stroke();      // bonnet
+  ctx.fillStyle=f.d;rr(-cs*.24,-cs*.13,cs*.25,cs*.26,cs*.04);ctx.fill();ctx.fillStyle=f.l;rr(-cs*.2,-cs*.09,cs*.17,cs*.18,cs*.03);ctx.fill();  // cab
+  circ(cs*.08,-cs*.05,cs*.025,'#333');                                                                                             // exhaust pipe
+  circ(cs*.27,-cs*.06,cs*.025,'#fff6b0');circ(cs*.27,cs*.06,cs*.025,'#fff6b0');
+ }else if(kind==='monster'){
+  for(const [wx,wy] of [[-.16,-.18],[.16,-.18],[-.16,.18],[.16,.18]]){circ(cs*wx,cs*wy,cs*.12,'#1d1d1d');circ(cs*wx,cs*wy,cs*.05,'#757575')}
+  ctx.fillStyle=f.c;rr(-cs*.26,-cs*.14,cs*.54,cs*.28,cs*.07);ctx.fill();ctx.strokeStyle='#000';ctx.lineWidth=cs*.02;ctx.stroke();
+  ctx.fillStyle='#ff6f00';for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(cs*(.2-i*.12),-cs*.14);ctx.lineTo(cs*(.1-i*.12),-cs*.04);ctx.lineTo(cs*(.04-i*.12),-cs*.14);ctx.fill();ctx.beginPath();ctx.moveTo(cs*(.2-i*.12),cs*.14);ctx.lineTo(cs*(.1-i*.12),cs*.04);ctx.lineTo(cs*(.04-i*.12),cs*.14);ctx.fill()}  // flames
+  ctx.fillStyle=glass;rr(cs*.04,-cs*.09,cs*.08,cs*.18,cs*.02);ctx.fill();ctx.fillStyle=f.d;rr(-cs*.12,-cs*.09,cs*.16,cs*.18,cs*.03);ctx.fill();
+ }else if(kind==='caravan'){
+  wheel(0,-cs*.17,cs*.1,cs*.05);wheel(0,cs*.17,cs*.1,cs*.05);
+  ctx.strokeStyle='#555';ctx.lineWidth=cs*.025;ctx.beginPath();ctx.moveTo(cs*.24,0);ctx.lineTo(cs*.34,0);ctx.stroke();               // tow bar
+  ctx.fillStyle='#fafafa';rr(-cs*.25,-cs*.16,cs*.5,cs*.32,cs*.1);ctx.fill();ctx.strokeStyle='#9e9e9e';ctx.lineWidth=cs*.02;ctx.stroke();
+  ctx.fillStyle=isWhite(f)?'#9e9e9e':f.c;rr(-cs*.25,-cs*.035,cs*.5,cs*.07,cs*.03);ctx.fill();
+  ctx.fillStyle=glass;rr(-cs*.12,-cs*.13,cs*.1,cs*.05,cs*.015);ctx.fill();rr(-cs*.12,cs*.08,cs*.1,cs*.05,cs*.015);ctx.fill();
+ }else{ // hay trailer (or a plain trailer behind the monster truck)
+  wheel(-cs*.04,-cs*.18,cs*.14,cs*.06);wheel(-cs*.04,cs*.18,cs*.14,cs*.06);
+  ctx.strokeStyle='#555';ctx.lineWidth=cs*.025;ctx.beginPath();ctx.moveTo(cs*.24,0);ctx.lineTo(cs*.34,0);ctx.stroke();
+  ctx.fillStyle=kind==='plain'?'#5d4037':'#8d6e63';rr(-cs*.26,-cs*.17,cs*.52,cs*.34,cs*.03);ctx.fill();
+  if(kind==='hay')for(const dx of [-.12,.12]){ctx.fillStyle='#ffd54f';rr(cs*(dx-.1),-cs*.13,cs*.2,cs*.26,cs*.04);ctx.fill();ctx.strokeStyle='#c8a02a';ctx.lineWidth=cs*.015;ctx.beginPath();ctx.moveTo(cs*(dx-.1),0);ctx.lineTo(cs*(dx+.1),0);ctx.stroke()}
+  else{circ(0,0,cs*.06,'#ffd23f')}
+ }
+ if(last){circ(-cs*.28,-cs*.11,cs*.03,'#ff3b30');circ(-cs*.28,cs*.11,cs*.03,'#ff3b30')}
+ ctx.restore();
+}
+function vehicleRoad(tr){
+ const f=vf(tr),shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?.35:0,nc=tr.cars||1;
+ const kind=tr.pirate?'monster':(f.vkind||'car'),tow={car:'caravan',bus:'busmid',tractor:'hay',monster:'plain'}[kind];
+ for(let k=nc;k>=1;k--){if(tr.s-CAR*k<0)continue;roadBody(trainPos(tr,tr.s-CAR*k),f,tow,shake,tilt,k===nc)}
+ roadBody(trainPos(tr,tr.s),f,kind,shake,tilt,nc===0);
+}
+function depotRoad(c){ // a garage with a roller door
+ const f=LV.trains[c.train].friend,d=c.dir;
+ trackRoad(c.x,c.y,opp(d),d,'fixed');
+ ctx.save();ctx.translate((c.x+.5)*cs,(c.y+.5)*cs);ctx.rotate(Math.atan2(DY[d],DX[d]));
+ ctx.fillStyle='rgba(0,0,0,.18)';rr(-cs*.48,-cs*.44,cs*.5,cs*.9,cs*.05);ctx.fill();
+ ctx.fillStyle='#9e9e9e';rr(-cs*.5,-cs*.46,cs*.48,cs*.92,cs*.05);ctx.fill();
+ ctx.fillStyle=isWhite(f)?'#bdbdbd':f.c;rr(-cs*.12,-cs*.36,cs*.1,cs*.72,cs*.02);ctx.fill();                 // roller door
+ ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=cs*.012;for(let i=1;i<6;i++){ctx.beginPath();ctx.moveTo(-cs*.12,-cs*.36+i*cs*.12);ctx.lineTo(-cs*.02,-cs*.36+i*cs*.12);ctx.stroke()}
+ ctx.fillStyle='#616161';rr(-cs*.46,-cs*.4,cs*.3,cs*.8,cs*.04);ctx.fill();
+ ctx.restore();
+}
+function stationRoad(c){ // a little car park with the coloured sign
+ const X=(c.x+.5)*cs,Y=(c.y+.5)*cs,pulse=mode==='edit'?1+Math.sin(tNow*3)*.03:1,learn=LV.kind==='learn';
+ const arrived=c.train>=0&&runs.some(r=>r.i===c.train&&r.state==='arrived');
+ const f=learn?null:LV.trains[c.train].friend,col=learn?'#37474f':(isWhite(f)?'#9e9e9e':f.c);
+ ctx.fillStyle='#b9bcbf';rr(c.x*cs+cs*.03,c.y*cs+cs*.03,cs*.94,cs*.94,cs*.14);ctx.fill();
+ ctx.fillStyle='#565c62';rr(c.x*cs+cs*.08,c.y*cs+cs*.08,cs*.84,cs*.84,cs*.1);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=cs*.025;for(const dx of [.3,.7]){ctx.beginPath();ctx.moveTo((c.x+dx)*cs,(c.y+.1)*cs);ctx.lineTo((c.x+dx)*cs,(c.y+.28)*cs);ctx.moveTo((c.x+dx)*cs,(c.y+.72)*cs);ctx.lineTo((c.x+dx)*cs,(c.y+.9)*cs);ctx.stroke()}
+ circ(X,Y,cs*.3*pulse,col);circ(X,Y,cs*.23*pulse,'#fff');
+ if(!arrived)drawLab(c.lab,X,Y,cs*.27,learn?'#17324d':f.d);
+}
+function obstacleRoad(c){
+ const X=c.x*cs,Y=c.y*cs,m=cs/2,v=c.deco;
+ if(c.ob===1){ // round hay bale
+  circ(X+m+cs*.04,Y+m+cs*.06,cs*.3,'rgba(0,0,0,.15)');circ(X+m,Y+m,cs*.3,'#e0b84a');
+  ctx.strokeStyle='#b8902a';ctx.lineWidth=cs*.02;for(const r2 of [.22,.14,.06]){ctx.beginPath();ctx.arc(X+m,Y+m,cs*r2,0,7);ctx.stroke()}
+ }else if(c.ob===4){ // a cow, side on, like the snowmen and trees
+  const s=cs,flip=v>.5?-1:1;                         // some face left, some face right
+  ctx.save();ctx.translate(X+m,Y+m);ctx.scale(flip,1);
+  ctx.fillStyle='rgba(0,0,0,.13)';ctx.beginPath();ctx.ellipse(0,s*.33,s*.34,s*.06,0,0,7);ctx.fill();
+  ctx.strokeStyle='#5d4037';ctx.lineWidth=s*.025;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-s*.28,-s*.04);ctx.quadraticCurveTo(-s*.38,s*.05,-s*.34,s*.16);ctx.stroke();  // tail
+  circ(-s*.34,s*.17,s*.03,'#3e2723');
+  for(const lx of [-.2,-.1,.1,.2]){ctx.fillStyle=lx===-.1||lx===.1?'#e0e0e0':'#fafafa';rr(s*lx-s*.035,s*.08,s*.07,s*.2,s*.02);ctx.fill();ctx.fillStyle='#424242';rr(s*lx-s*.035,s*.25,s*.07,s*.05,s*.015);ctx.fill()}  // legs and hooves
+  ctx.beginPath();ctx.ellipse(0,0,s*.3,s*.16,0,0,7);ctx.fillStyle='#fafafa';ctx.fill();
+  ctx.save();ctx.clip();ctx.fillStyle='#212121';                                      // black patches
+  ctx.beginPath();ctx.ellipse(-s*.12,-s*.06,s*.11,s*.08,.4,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(s*.1,s*.06,s*.09,s*.07,-.3,0,7);ctx.fill();
+  ctx.beginPath();ctx.ellipse(-s*.26,s*.08,s*.06,s*.05,0,0,7);ctx.fill();ctx.restore();
+  ctx.strokeStyle='#bdbdbd';ctx.lineWidth=s*.012;ctx.beginPath();ctx.ellipse(0,0,s*.3,s*.16,0,0,7);ctx.stroke();
+  circ(s*.06,s*.15,s*.04,'#f8bbd0');                                                   // udder
+  // head
+  ctx.fillStyle='#fafafa';ctx.beginPath();ctx.ellipse(s*.3,-s*.1,s*.11,s*.1,-.2,0,7);ctx.fill();ctx.strokeStyle='#bdbdbd';ctx.stroke();
+  ctx.fillStyle='#212121';ctx.beginPath();ctx.ellipse(s*.27,-s*.15,s*.05,s*.04,-.3,0,7);ctx.fill();   // patch over one eye
+  ctx.fillStyle='#f48fb1';ctx.beginPath();ctx.ellipse(s*.38,-s*.05,s*.07,s*.055,-.2,0,7);ctx.fill();  // pink nose
+  circ(s*.36,-s*.055,s*.012,'#ad1457');circ(s*.405,-s*.065,s*.012,'#ad1457');
+  circ(s*.31,-s*.13,s*.018,'#111');circ(s*.315,-s*.135,s*.006,'#fff');                // eye
+  ctx.fillStyle='#fafafa';ctx.beginPath();ctx.ellipse(s*.21,-s*.18,s*.05,s*.025,-.6,0,7);ctx.fill();ctx.strokeStyle='#bdbdbd';ctx.stroke();  // ear
+  ctx.strokeStyle='#ffe0b2';ctx.lineWidth=s*.022;ctx.beginPath();ctx.moveTo(s*.27,-s*.19);ctx.lineTo(s*.25,-s*.25);ctx.moveTo(s*.33,-s*.19);ctx.lineTo(s*.35,-s*.25);ctx.stroke();  // little horns
+  ctx.lineCap='butt';ctx.restore();
+ }else if(c.ob===2){ // duck pond
+  obstacleRail(c);ctx.fillStyle='#ffeb3b';ctx.beginPath();ctx.ellipse(X+m-cs*.08,Y+m+cs*.04,cs*.07,cs*.05,0,0,7);ctx.fill();circ(X+m-cs*.02,Y+m,cs*.035,'#ffeb3b');
+  ctx.fillStyle='#ff9800';ctx.beginPath();ctx.moveTo(X+m+cs*.01,Y+m-cs*.01);ctx.lineTo(X+m+cs*.05,Y+m);ctx.lineTo(X+m+cs*.01,Y+m+cs*.01);ctx.fill();
+ }else obstacleRail(c);   // trees and flowers as on the railway
+}
+function titleRoad(c,w,h){
+ const gy=h*.8;
+ c.fillStyle='#565c62';c.fillRect(0,gy-4,w,20);c.fillStyle='#b9bcbf';c.fillRect(0,gy-7,w,3);
+ c.fillStyle='#f5f5f5';for(let x=-((tNow*110)%40);x<w;x+=40)c.fillRect(x,gy+5,20,3);
+ const list=titleList(),span=list.length*96+600,sp=(tNow*80)%(w+span)-300;
+ list.forEach((f,i)=>{
+  const x=sp-i*96;if(x<-110||x>w+110)return;
+  const kind=VKINDS[vhash(f.name)%3],y=gy+Math.sin(tNow*12+i)*.8;
+  const wh=(wx,r)=>{c.fillStyle='#1d1d1d';c.beginPath();c.arc(wx,y,r,0,7);c.fill();c.fillStyle='#9e9e9e';c.beginPath();c.arc(wx,y,r*.45,0,7);c.fill()};
+  const box=(X,Y,W,H,Rr)=>{c.beginPath();c.roundRect?c.roundRect(X,Y,W,H,Rr):c.rect(X,Y,W,H)};
+  if(kind==='car'){c.fillStyle=f.c;box(x-34,y-24,68,18,6);c.fill();box(x-18,y-38,34,16,7);c.fill();c.fillStyle='#bfe3ff';c.fillRect(x-14,y-35,13,10);c.fillRect(x+1,y-35,12,10);wh(x-20,8);wh(x+20,8)}
+  else if(kind==='bus'){c.fillStyle=f.c;box(x-42,y-46,84,40,6);c.fill();c.fillStyle='#e3f2fd';for(let k=0;k<5;k++)c.fillRect(x-36+k*15,y-40,11,12);c.fillRect(x+30,y-40,8,20);wh(x-26,8);wh(x+26,8)}
+  else{c.fillStyle=f.c;box(x-2,y-24,34,16,4);c.fill();c.fillStyle=f.d;box(x-28,y-46,28,36,4);c.fill();c.fillStyle='#bfe3ff';c.fillRect(x-24,y-42,20,14);c.fillStyle='#333';c.fillRect(x+20,y-36,4,12);wh(x-16,15);wh(x+22,8)}
+  if(isWhite(f)){c.strokeStyle='#9e9e9e';c.lineWidth=2;c.stroke()}
+  c.fillStyle='#17324d';c.font='700 12px Fredoka,ui-rounded,Trebuchet MS,sans-serif';c.textAlign='center';c.fillText(f.name,x,y-(kind==='car'?42:52));
+ });
+}
+const roadWords=[['Arrr! The pirate car','Vroom! The monster truck'],['The pirate car never stops','The monster truck never stops'],['The pirate car','The monster truck'],
+ ['Pirate cars!','Monster trucks!'],['Pirate Cars','Monster Trucks'],['Watch out for pirates!','Watch out for the monster truck!'],
+ ['came off the rails','drove off the road'],['stations','car parks'],['station','car park'],['Station','Car park'],['a shed','a garage'],['the shed','the garage'],
+ ['Track Builder','Road Builder'],['Twisty Track','Twisty Roads'],['Draw track','Draw the road'],['That track','That road'],['the track','the road'],['track','road']];
 const SKINS={
  rail:{label:'Trains',place:'Railway',word:'train',ground:['#7cc65d','#86cf68'],disc:['#7a4a24','#c98d4b'],
   obn:['a tree','a big rock','the pond','the flowers','a sheep'],
@@ -1501,6 +1647,11 @@ const SKINS={
   track:trackBoat,vehicle:vehicleBoat,depot:depotBoat,station:stationBoat,obstacle:obstacleBoat,title:titleBoat,
   start(){tone(196,.45,'sawtooth',.05);tone(247,.45,'sawtooth',.04);tone(196,.6,'sawtooth',.05,.55);tone(247,.6,'sawtooth',.04,.55)}}   // a deep horn
 };
+SKINS.road={label:'Roads',place:'Road Trip',word:'car',road:true,ground:['#8fd36f','#84cb64'],disc:['#5f6368','#9aa0a6'],baddie:MONSTER,phrases:roadWords,
+ noSmoke:tr=>!tr.pirate&&vf(tr).vkind!=='tractor',
+ obn:['a tree','a hay bale','the duck pond','the flowers','a cow'],
+ track:trackRoad,vehicle:vehicleRoad,depot:depotRoad,station:stationRoad,obstacle:obstacleRoad,title:titleRoad,
+ start(){tone(523,.12,'square',.06);tone(523,.16,'square',.06,.2)}};   // beep beep!
 SKINS.xrail=Object.assign({},SKINS.rail,{baddie:SCROOGE,phrases:scroogeWords('train'),label:'Santa Train',place:'Christmas Railway',santa:true,snow:true,ground:['#f1f6fb','#e6eef7'],dot:'rgba(110,140,175,.35)',groundDeco:sparkle,
  ballast:{def:'#e9eff6',fixed:'#d5dde6',pirate:'#9aa3ad',rot:'#eef3f8'},hill:['#d9e5f1','#f2f6fb','#ffffff'],
  obn:['a Christmas tree','a snowy rock','the frozen pond','a pile of presents','a snowman'],
@@ -1513,7 +1664,22 @@ SKINS.xtram=Object.assign({},SKINS.tram,{baddie:SCROOGE,phrases:scroogeWords('tr
  track:(x,y,a,b,s)=>{trackTram(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleTram(tr);santaBits(tr)},
  depot:c=>{depotTram(c);snowRoof(c)},station:c=>{stationTram(c);snowCap(c)},obstacle:c=>obstacleXmas(c,true),
  title:(c,w,h)=>{titleTram(c,w,h);titleSnow(c,w,h)},start:jingle});
-let SK=SKINS[save.skin]||SKINS.rail;
+SKINS.xboat=Object.assign({},SKINS.boat,{label:'Santa Boats',place:'Christmas Canal',santa:true,snow:true,baddie:SCROOGE,
+ phrases:scroogeWords('boat').concat(SKINS.boat.phrases),
+ ground:['#f1f6fb','#e6eef7'],dot:'rgba(110,140,175,.35)',groundDeco:sparkle,disc:['#cfd8e3','#eef3f8'],hill:['#d9e5f1','#f2f6fb','#ffffff'],
+ water:{def:['#eef3f8','#8cc4ee'],fixed:['#d5dde6','#8cc4ee'],pirate:['#a7b0ba','#6f9cc4'],rot:['#e6ecf3','#97cbf0']},   // snowy banks, icy water
+ obn:['a Christmas tree','a snowy rock','the frozen pond','a pile of presents','a snowman'],
+ track:(x,y,a,b,s)=>{trackBoat(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleBoat(tr);santaBits(tr)},
+ depot:c=>{depotBoat(c);snowRoof(c)},station:c=>{stationBoat(c);snowCap(c)},obstacle:c=>obstacleXmas(c,false),
+ title:(c,w,h)=>{titleBoat(c,w,h);titleSnow(c,w,h)},start:jingle});
+// Which styles can be picked. Christmas styles appear by themselves from 1 to 30 December (by the device's date).
+// The test version shows everything all year; tools/promote.py switches TESTING off and hides styles not yet released.
+const TESTING=false;
+const HIDE_SKINS=["road"];
+const CHRISTMAS_SKINS=['xrail','xtram','xboat'];
+const inChristmas=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=30};
+const skinOK=k=>!!SKINS[k]&&(TESTING||(!HIDE_SKINS.includes(k)&&(!CHRISTMAS_SKINS.includes(k)||inChristmas())));
+let SK=skinOK(save.skin)?SKINS[save.skin]:SKINS.rail;
 // the skin's own words: train -> tram (keeps capitals and plurals)
 function W(s){
  s=String(s);const w=SK.word;
@@ -1628,7 +1794,7 @@ $('play').onclick=()=>{ac();$('title').classList.remove('on');resume()};
 $('pick').onclick=()=>{ac();showLevels()};
 $('learnb').onclick=()=>{ac();showLearn()};
 $('namesb').onclick=()=>{ac();showNames()};
-$('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS),i=ks.indexOf(save.skin||'rail');save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV)loadLevel(LV.s,LV.l,true)};
+$('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS).filter(skinOK),i=ks.indexOf(skinOK(save.skin)?save.skin:'rail');save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV)loadLevel(LV.s,LV.l,true)};
 $('home').onclick=()=>{closeModal();if(LV&&mode!=='edit')resetRun();$('title').classList.add('on')};
 $('snd').onclick=()=>{save.muted=!save.muted;persist();drawSnd();if(!save.muted)sfx.click()};
 $('go').onclick=()=>{ac();if(!LV)return;if(mode==='edit')startRun();else resetRun()};
