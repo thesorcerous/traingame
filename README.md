@@ -19,11 +19,18 @@ Grown-ups can open every stage by pressing and holding "Pick a level" for 3 seco
 
 ## Test version (`/traingame/beta/`)
 
-New ideas are tried here first, without affecting the main game. Every stage and level is open from the start. Every style is available all year, including ones not yet in the main game (currently Roads: cars, buses and tractors). When the test version is ready, `python3 tools/promote.py` turns it into the main game (keeping the main game's own saved progress and step-by-step unlocking).
+New ideas are tried here first, without affecting the main game. Every stage and level is open from the start. Every style is available all year, including ones not yet in the main game (currently Roads: cars, buses and tractors). It also has the level maker (below), which is not in the main game yet. When the test version is ready, `python3 tools/promote.py` turns it into the main game (keeping the main game's own saved progress and step-by-step unlocking).
+
+## Make your own levels (test version)
+
+- **For children**: put down train sheds and stations, draw the track, add trees, animals and gems. Pressing Play checks the level by itself; if a train can't get home it says why (out loud too), shows the squares, and offers **Fix it for me**. Then choose **Just GO!**, **Puzzle** (some of the track is hidden or turned into spinners) or **Tricky puzzle**.
+- **For grown-ups**: everything above plus hidden track (the player must draw it), spinners, double curves, points and crossings (drawn by drawing off or across a track), traffic lights, portals, tunnels and pirate loops, train lengths, pirate speed, and an "every gem must be collected" rule. **Check** is optional and gives the same suggestions.
+- **Sharing**: Share sends a link (about 160 characters). Whoever opens it plays the level, with the names on their own device; it is also kept in their My levels. Names are never put in the link. On iPhone and iPad an app on the home screen keeps its own storage, so inside the app use *Add from a link* and paste the link.
+- The checker searches for track the player could draw and settings for spinners and points, then runs the trains with the game's own rules to choose when to let each train go at a red light. It solves every built-in level, and its solutions win when played in the real game.
 
 ## Privacy
 
-Names and progress are stored only in the browser's local storage on that device. Nothing is sent anywhere: the game has no accounts, analytics, adverts or network requests. The main game and the test version keep separate saved progress.
+Names, progress and made levels are stored only in the browser's local storage on that device. A shared level link carries only the level (no names). Nothing is sent anywhere: the game has no accounts, analytics, adverts or network requests. The main game and the test version keep separate saved progress.
 
 ## Installing as an app
 

@@ -22,6 +22,7 @@ R(' <p style="margin:-8px 0 0;font-size:15px;background:#fff;border-radius:999px
 R("// Test version: its own storage. On first run it copies progress from the main game, and never writes back to it.\nconst SAVE_KEY='railway-beta-v1';",
   "// The main game's saved progress (same key as earlier versions, so nobody loses progress).\nconst SAVE_KEY='finleys-railway-v2';")
 R("const NAMES_KEY='railway-beta-names';","const NAMES_KEY='my-railway-names';")
+R("const LEVELS_KEY='railway-beta-levels';","const LEVELS_KEY='my-railway-levels';")
 R("const stageOpen=s=>true;   // test version: every stage is open",
   "// A stage opens when the one before it is finished. Super Mix and Magic Portals open after Pirate Trains;\n// Switch in Time after Magic Portals. Grown-ups and level 1 of Track Builder are always open.\n"
   "const stageOpen=s=>s<=1||s===6||save.all||(s===5||s===7?prog(4)>20:s===8?prog(7)>20:prog(s-1)>20);")

@@ -62,12 +62,40 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
  #ctl{flex-direction:column;padding:12px 18px 12px 0}
  #go{min-width:130px;height:110px}
 }
-#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;padding:8px 18px;border-radius:999px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+#mkbar{display:none;flex-direction:column;gap:8px;padding:4px 10px 12px;min-width:0}
+body.making #ctl{display:none}
+body.making #mkbar{display:flex}
+#tools{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+#tools::-webkit-scrollbar{display:none}
+.tool{flex:none;width:66px;height:74px;border-radius:18px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:0 4px 0 rgba(0,0,0,.16);font-size:13px;font-weight:700;line-height:1;padding:4px 2px}
+.tool canvas{width:40px;height:40px;display:block}
+.tool span{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tool.on{background:var(--sun);box-shadow:0 4px 0 #c99d00}
+#mkact{display:flex;gap:8px;justify-content:center;align-items:center}
+#mkact .big{height:60px;min-width:60px;padding:0 12px;font-size:19px;border-radius:20px}
+#mkact .big svg.i{width:30px;height:30px}
+#mkplay{background:var(--go);color:#fff;min-width:110px!important;font-size:24px!important}
+.pill.make{background:#f57c00;box-shadow:0 6px 0 #a34f00}
+@media (max-width:430px){.tool{width:56px;height:70px;font-size:12px;border-radius:16px}#tools{gap:6px}.tool span{max-width:54px}#mkact .big{min-width:54px;padding:0 10px}}
+@media (orientation:landscape) and (min-width:700px){
+ body.making #mkbar{width:clamp(230px,30vw,330px);padding:10px 14px 10px 0;justify-content:space-between}
+ body.making #tools{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start;justify-content:center}
+ body.making #mkact{flex-wrap:wrap}
+}
+@media (orientation:landscape) and (max-height:520px){   /* a phone on its side: a wide tool panel beside the board */
+ body.making #main{flex-direction:row}
+ body.making #mkbar{width:min(56vw,540px);padding:6px 10px 6px 0;justify-content:center;gap:10px}
+ body.making #tools{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;align-content:flex-start;justify-content:center}
+ .tool{width:56px;height:62px;font-size:12px;border-radius:15px}.tool canvas{width:34px;height:34px}#tools{gap:6px}.tool span{max-width:54px}
+ #mkact .big{height:50px;min-width:50px;padding:0 10px;font-size:17px}#mkplay{font-size:20px!important}
+}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#fff;padding:8px 18px;border-radius:22px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15);opacity:0;transition:opacity .3s;pointer-events:none;width:-webkit-max-content;width:max-content;max-width:92%;text-align:center;line-height:1.25}
 #toast.on{opacity:1}
 </style>
 <div id="app">
  <header>
   <button class="round" id="home" aria-label="Home"><svg class="i" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <button class="round" id="edb" aria-label="Change this level" style="display:none"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
   <div id="hd"><div id="lvl">Level 1</div><div id="task"></div></div>
   <button class="round" id="snd" aria-label="Sound on or off"></button>
  </header>
@@ -78,6 +106,16 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
    <button class="big" id="help" aria-label="Help me"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
    <button class="big" id="go">GO!</button>
   </div>
+  <div id="mkbar">
+   <div id="tools"></div>
+   <div id="mkact">
+    <button class="big" id="mkundo" aria-label="Undo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button class="big" id="mkset" aria-label="Level settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></button>
+    <button class="big" id="mkcheck">Check</button>
+    <button class="big" id="mkshare" aria-label="Share"><svg class="i" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7h14v-7"/></svg></button>
+    <button class="big" id="mkplay">Play</button>
+   </div>
+  </div>
  </div>
 </div>
 
@@ -85,7 +123,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 .ov{position:fixed;top:0;right:0;bottom:0;left:0;display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 .ov.on{display:flex}
 @supports not (inset:0){ /* older iPads: flex gap is missing, so space things with margins */
- .row>*,#ctl>*{margin:6px} header>*{margin:0 5px} #title>*{margin:9px 0}
+ .row>*,#ctl>*,#mkact>*{margin:6px} header>*{margin:0 5px} #title>*{margin:9px 0} .tool{margin:0 4px} .ml>*{margin:0 5px}
  .lg{display:flex;flex-wrap:wrap}.lb{width:70px;margin:5px}
 }
 body.xmas #title{background:linear-gradient(#6e9fd6 0,#cfe2f5 55%,#f2f7fc 55%)}
@@ -120,6 +158,14 @@ body.xmas #app{background:linear-gradient(#7aa9dc 0,#d6e6f6 60%,#eef4fa 60%)}
 .lb small{font-size:14px;color:#e0a800;letter-spacing:1px}
 .lb.cur{background:var(--sun)}
 .lb[disabled]{opacity:.35}
+#mlist{max-height:44vh;overflow-y:auto;text-align:left;margin:0 -6px;padding:0 6px}
+.ml{display:flex;align-items:center;gap:10px;padding:8px;border-radius:16px;background:#eef7ff;margin:7px 0;cursor:pointer}
+.mth{width:56px;height:56px;border-radius:10px;flex:none;display:block}
+.mth.big{width:150px;height:150px;margin:4px auto 6px;border-radius:16px}
+.mlt{flex:1;min-width:0}.mlt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mlt small{color:#5d7186;font-size:14px}
+.mlb{width:52px;height:52px;border-radius:16px;background:#fff;font-size:22px;flex:none;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.mlb.go{background:var(--go);color:#fff}
+.swatch{width:30px;height:30px;border-radius:50%;flex:none;display:inline-block;box-shadow:inset 0 0 0 3px rgba(0,0,0,.15)}
 </style>
 <div class="ov on" id="title">
  <h1 id="ttl">My Railway</h1>
@@ -129,6 +175,7 @@ body.xmas #app{background:linear-gradient(#7aa9dc 0,#d6e6f6 60%,#eef4fa 60%)}
  <div class="row">
   <button class="pill" id="play">Puzzles</button>
   <button class="pill blue" id="learnb">ABC 123 🍎</button>
+  <button class="pill make" id="makeb">Make 🛠️</button>
  </div>
  <div class="row">
   <button class="pill alt sm" id="pick">Levels</button>
@@ -430,7 +477,7 @@ function genLevel(s,l,G){
   const r=rngOf(((s*1000+l)*2654435761^(tries*40503+977))>>>0);
   const size=p.size,K=(x,y)=>y*size+x,Lc=Math.max(3,p.L-Math.floor(tries/60));
   const occ=new Set(),routes=[],add=c=>occ.add(K(c.x,c.y));
-  let loop=null,loopMap=null,pair=null,ok=true;
+  let loop=null,loopMap=null,pair=null,ok=true,noLight=false;
   if(p.pirate){
    const w=3+Math.floor(r()*Math.max(1,size-5)),h=3+Math.floor(r()*Math.max(1,size-5));
    const x0=1+Math.floor(r()*(size-w-1)),y0=1+Math.floor(r()*(size-h-1));
@@ -486,8 +533,12 @@ function genLevel(s,l,G){
     c.sol=[dirBetween(P[j],P[j-1]),dirBetween(P[j],P[j+1])];c.route=i;
    }
    if(pair&&i===1)sig.push(pair.sigB);
-   for(const j of sig){const c=at(P[j].x,P[j].y);if(c.t==='cross'||!c.sol)continue;c.t='fixed';c.conns=c.sol.slice();c.signal={red:true}}
+   // the light goes just before the crossing; if that square is itself a crossing (or a portal), further back
+   for(const j0 of sig){let j=j0;while(j>=1){const c=at(P[j].x,P[j].y);if(c.t!=='cross'&&c.sol&&!c.signal)break;j--}
+    if(j<1){noLight=true;continue}
+    const c=at(P[j].x,P[j].y);c.t='fixed';c.conns=c.sol.slice();c.signal={red:true}}
   });
+  if(noLight)continue;   // no room for a light before a crossing: try another layout
   // pass 2: which squares are drawn, spun, switched or bolted down
   routes.forEach((rt,i)=>{
    const P=rt.path,L=P.length-2,free=[];
@@ -585,6 +636,516 @@ function genLevel(s,l,G){
  }
  return null;
 }
+
+// ---------- the level checker: can every train get home? ----------
+// 1. Look for a route for each train: track the player could draw on open ground, and a setting for
+//    each spinner and set of points (set before GO; pieces the game asks you to change after a train has
+//    passed are followed the way the game expects).
+// 2. Run the trains with the same rules as the game, choosing when to let each train go at a red light,
+//    so that nobody bumps into anybody. A light must stay safe for a moment either side of the chosen time.
+const BITI=[-1,0,1,-1,2,-1,-1,-1,3];   // side number from a one-side bitmask
+const SIM_DT=1/60,SIM_STEP=.1,SIM_ROB=.4;
+function sidesOf(m){const a=[];for(let d=0;d<4;d++)if(m>>d&1)a.push(d);return a}
+function solveLevel(V,opt){
+ opt=opt||{};
+ const n=V.size,N=n*n,cells=V.cells,K=(x,y)=>y*n+x,inb=(x,y)=>x>=0&&y>=0&&x<n&&y<n;
+ const only=opt.only===undefined?-1:opt.only,TR=V.trains.length,maxLen=N*3;
+ if(!TR)return {ok:false,sure:true,why:'notrains'};
+ for(let i=0;i<TR;i++)if(!V.trains[i].station)return {ok:false,sure:true,why:'nostation',train:i};
+ const piece=new Int8Array(N),pUse=new Int16Array(N);          // a piece drawn on open ground (bitmask of its two sides)
+ const rot=new Int8Array(N).fill(-1),rUse=new Int16Array(N);    // spinner position (straight 0-1, curve 0-3, double 0-1)
+ const sel=new Int8Array(N).fill(-1),sUse=new Int16Array(N);    // which way points are set
+ const ent=new Int16Array(N),got=new Int16Array(N);
+ const gemAt=[];cells.forEach((c,k)=>{if(c.gem)gemAt.push(k)});
+ const needGems=only<0&&!!(V.expert||V.mustGems)&&gemAt.length>0;
+ let budget=opt.budget||1500000,aborted=false,tFails=0,firstBump=null,bumpRoutes=null,timingOut=null;
+ const routes=[],vis=V.trains.map(()=>new Int8Array(N*4));
+ const enterOK=(c,s)=>{switch(c.t){case 'ob':case 'depot':return false;case 'portal':return s===c.open;
+  case 'fixed':case 'ploop':return c.conns.length===2&&c.conns.includes(s);case 'switch':return s===c.trunk||c.br.includes(s)}return true};
+ // distance to a square, ignoring which way the pieces point: a quick test of "could it still get there?"
+ const bfs=(k0,target)=>{const d=new Int16Array(N).fill(9999),q=[k0];d[k0]=0;
+  for(let h=0;h<q.length;h++){const k=q[h],x=k%n,y=(k-x)/n,c=cells[k];
+   if(c.t==='portal'&&c.pair){const pk=K(c.pair.x,c.pair.y);if(d[pk]>d[k]){d[pk]=d[k];q.push(pk)}}
+   for(let s=0;s<4;s++){if(c.t==='portal'&&s!==c.open)continue;const nx=x+DX[s],ny=y+DY[s];if(!inb(nx,ny))continue;const kk=K(nx,ny),cc=cells[kk];
+    if(d[kk]<=d[k]+1||cc.t==='ob'||cc.t==='depot'||(cc.t==='station'&&cc.train!==target)||(cc.t==='portal'&&cc.open!==opp(s)))continue;
+    d[kk]=d[k]+1;q.push(kk)}}
+  return d};
+ const dist=V.trains.map((t,i)=>bfs(K(t.station.x,t.station.y),i));
+ const gemD=needGems?gemAt.map(k=>bfs(k,-2)):null;
+ const score=(i,k)=>{let s=dist[i][k];if(needGems){let g=9999;for(let j=0;j<gemAt.length;j++)if(!got[gemAt[j]]&&gemD[j][k]<g)g=gemD[j][k];if(g<9999)s=g*4+s*.1}return s};
+ // every gem not yet collected must still be reachable, by this train from where it is now or by a train still to go
+ const seen=new Int8Array(N),qq=new Int16Array(N);
+ const gemsReachable=(i,k0)=>{
+  seen.fill(0);let qn=0;
+  const push=k=>{if(!seen[k]){seen[k]=1;qq[qn++]=k}};
+  push(k0);for(let j=i+1;j<TR;j++){if(only>=0)break;const t=V.trains[j],x=t.depot.x+DX[t.dir],y=t.depot.y+DY[t.dir];if(inb(x,y))push(K(x,y))}
+  for(let h=0;h<qn;h++){const k=qq[h],x=k%n,y=(k-x)/n,c=cells[k];
+   if(c.t==='portal'&&c.pair)push(K(c.pair.x,c.pair.y));
+   for(let s=0;s<4;s++){const nx=x+DX[s],ny=y+DY[s];if(!inb(nx,ny))continue;const kk=K(nx,ny),cc=cells[kk];
+    if(seen[kk]||cc.t==='ob'||cc.t==='depot'||cc.t==='station'||(cc.t==='empty'&&pUse[kk])||(cc.t==='portal'&&cc.open!==opp(s)))continue;
+    seen[kk]=1;qq[qn++]=kk}}
+  for(const k of gemAt)if(!got[k]&&!seen[k])return false;
+  return true};
+ function walk(i,route,x,y,ex){
+  if(aborted)return false;
+  if(--budget<0){aborted=true;return false}
+  if(route.length>maxLen)return false;
+  const nx=x+DX[ex],ny=y+DY[ex];if(!inb(nx,ny))return false;
+  const k=K(nx,ny),c=cells[k],e=opp(ex),V4=vis[i],vk=k*4+e,vc=V4[vk];
+  if(vc>=2||dist[i][k]>=9999)return false;
+  const step=(x2,then)=>{route.push({x:nx,y:ny,entry:e,exit:x2});V4[vk]=vc+1;got[k]++;
+   const r=needGems&&(budget&3)===0&&!gemsReachable(i,k)?false:then();route.pop();V4[vk]=vc;got[k]--;return r};
+  const go=x2=>step(x2,()=>walk(i,route,nx,ny,x2));
+  const fine=x2=>{const ax=nx+DX[x2],ay=ny+DY[x2];if(!inb(ax,ay))return false;const kk=K(ax,ay);return dist[i][kk]<9999&&enterOK(cells[kk],opp(x2))};
+  const rank=xs=>xs.filter(fine).map(x2=>({x2,s:score(i,K(nx+DX[x2],ny+DY[x2]))+(x2===ex?-.3:0)})).sort((a,b)=>a.s-b.s).map(o=>o.x2);
+  switch(c.t){
+   case 'station':{if(c.train!==i)return false;route.push({x:nx,y:ny,entry:e,exit:opp(e)});got[k]++;const r=done(i,route);route.pop();got[k]--;return r}
+   case 'ob':case 'depot':return false;
+   case 'portal':{if(e!==c.open||!c.pair)return false;const q=c.pair,qc=cells[K(q.x,q.y)];
+    route.push({x:nx,y:ny,entry:e,exit:4},{x:q.x,y:q.y,entry:4,exit:qc.open});V4[vk]=vc+1;
+    const r=walk(i,route,q.x,q.y,qc.open);route.length-=2;V4[vk]=vc;return r}
+   case 'cross':return go(opp(e));
+   case 'fixed':case 'ploop':{const cn=c.conns;if(cn.length!==2||!cn.includes(e))return false;return go(cn[0]===e?cn[1]:cn[0])}
+   case 'switch':{
+    if(c.chg){const q=c.chg.req[Math.min(ent[k],c.chg.req.length-1)];if(e!==c.trunk)return c.br.includes(e)?go(c.trunk):false;ent[k]++;const r=go(c.br[q]);ent[k]--;return r}
+    if(e!==c.trunk)return c.br.includes(e)?go(c.trunk):false;
+    if(sUse[k]){sUse[k]++;const r=go(c.br[sel[k]]);sUse[k]--;return r}
+    for(const x2 of rank(c.br)){const q=c.br.indexOf(x2);sel[k]=q;sUse[k]=1;const r=go(x2);sUse[k]=0;sel[k]=-1;if(r)return true;if(aborted)return false}
+    return false}
+   case 'rot':{
+    if(c.chg){const q=c.chg.req[Math.min(ent[k],c.chg.req.length-1)];if(!q.includes(e))return false;ent[k]++;const r=go(q[0]===e?q[1]:q[0]);ent[k]--;return r}
+    const outs=[];   // [exit, setting]
+    if(c.shape==='d'){for(let p=0;p<2;p++)for(const q of dPairs(p)){if(q[0]===e)outs.push([q[1],p]);else if(q[1]===e)outs.push([q[0],p])}}
+    else for(let p=0;p<(c.shape==='s'?2:4);p++){const q=rotConns(c.shape,p);if(q[0]===e)outs.push([q[1],p]);else if(q[1]===e)outs.push([q[0],p])}
+    if(rUse[k]){const o=outs.find(o=>o[1]===rot[k]);if(!o)return false;rUse[k]++;const r=go(o[0]);rUse[k]--;return r}
+    const ord=rank(outs.map(o=>o[0]));
+    for(const x2 of ord){const o=outs.find(o=>o[0]===x2);rot[k]=o[1];rUse[k]=1;const r=go(x2);rUse[k]=0;rot[k]=-1;if(r)return true;if(aborted)return false}
+    return false}
+   case 'empty':{
+    if(pUse[k]){const m=piece[k];if(!(m>>e&1))return false;pUse[k]++;const r=go(BITI[m^(1<<e)]);pUse[k]--;return r}
+    for(const x2 of rank([0,1,2,3].filter(d=>d!==e))){piece[k]=(1<<e)|(1<<x2);pUse[k]=1;const r=go(x2);pUse[k]=0;piece[k]=0;if(r)return true;if(aborted)return false}
+    return false}
+  }
+  return false;
+ }
+ function start(i){
+  if(i>=TR)return finish();
+  if(only>=0&&i!==only)return start(i+1);
+  const t=V.trains[i];vis[i].fill(0);
+  return walk(i,[{x:t.depot.x,y:t.depot.y,entry:opp(t.dir),exit:t.dir}],t.depot.x,t.depot.y,t.dir);
+ }
+ function done(i,route){routes[i]=route.slice();return start(i+1)}
+ function finish(){
+  if(needGems)for(const k of gemAt)if(!got[k])return false;
+  if(only>=0)return true;
+  const tm=timeIt();
+  if(tm.ok){timingOut=tm;return true}
+  tFails++;if(!firstBump&&tm.crash){firstBump=tm.crash;bumpRoutes=routes.map(r=>r?r.slice():null)}
+  if(tm.aborted||tFails>=(opt.maxTiming||20))aborted=true;
+  return false;
+ }
+ // the trains with these settings, as the game would run them
+ function settled(){
+  return cells.map((c,k)=>{
+   if(c.t==='empty')return Object.assign({},c,{conns:pUse[k]?sidesOf(piece[k]):[]});
+   if(c.t==='rot'&&!c.chg&&rot[k]>=0)return Object.assign({},c,{rot:rot[k],conns:c.shape==='d'?[0,1,2,3]:rotConns(c.shape,rot[k])});
+   if(c.t==='switch'&&!c.chg&&sel[k]>=0)return Object.assign({},c,{sel:sel[k]});
+   return c});
+ }
+ function timeIt(){
+  if(!V.pirates.length){   // nobody shares a square: nobody can bump
+   const own=new Int8Array(N).fill(-1);let shared=false;
+   for(let i=0;i<TR&&!shared;i++)for(const s of routes[i]){const k=K(s.x,s.y);if(own[k]>=0&&own[k]!==i){shared=true;break}own[k]=i}
+   if(!shared)return {ok:true,rel:[]};
+  }
+  return simSearch(V,settled(),opt.simBudget||3000000);
+ }
+ const ok=start(0);
+ if(ok){
+  const sol={ok:true,routes:V.trains.map((_,i)=>routes[i]?routes[i].slice():null),piece:Array.from(piece),pUse:Array.from(pUse),rot:Array.from(rot),sel:Array.from(sel),rel:timingOut?timingOut.rel:[]};
+  // (piece, rot and sel were undone while unwinding, so read them back from the routes)
+  sol.piece.fill(0);sol.pUse.fill(0);sol.rot.fill(-1);sol.sel.fill(-1);
+  for(const r of sol.routes)for(const s of (r||[])){const k=K(s.x,s.y),c=cells[k];if(s.exit===4||s.entry===4)continue;
+   if(c.t==='empty'){sol.piece[k]=(1<<s.entry)|(1<<s.exit);sol.pUse[k]++}
+   else if(c.t==='rot'&&!c.chg){if(c.shape==='d')sol.rot[k]=dPairs(0).some(q=>q.includes(s.entry)&&q.includes(s.exit))?0:1;
+    else for(let p=0;p<4;p++)if(sameSet(rotConns(c.shape,p),[s.entry,s.exit])){sol.rot[k]=c.shape==='s'?p%2:p;break}}
+   else if(c.t==='switch'&&!c.chg&&s.entry===c.trunk)sol.sel[k]=c.br.indexOf(s.exit)}
+  return sol;
+ }
+ return {ok:false,sure:!aborted,why:firstBump?'bump':'noroute',bump:firstBump,bumpRoutes,left:budget,tFails};
+}
+// Run the trains (same rules as the game's updateRuns/advance), trying times to let each train go at a red light.
+function simSearch(V,C,tickBudget){
+ const n=V.size,K=(x,y)=>y*n+x,at=(x,y)=>x>=0&&y>=0&&x<n&&y<n?C[K(x,y)]:null,TR=V.trains.length;
+ const sp=1.6*(V.expert?1.35:1)*(V.speed||1);
+ let ticks=0,aborted=false,lap=0;
+ const runs=V.trains.map((t,i)=>({i,p:false,cars:t.cars||1,segs:[{x:t.depot.x,y:t.depot.y,entry:opp(t.dir),exit:t.dir}],s:.92,st:0,stopAt:-1,on:0,wait:-1,w:0,v:sp}));
+ for(const p of V.pirates){
+  const m=p.loop.length,L=p.loop,seg=i=>{const c=L[(i%m+m)%m];return{x:c.x,y:c.y,entry:dirBetween(c,L[((i-1)%m+m)%m]),exit:dirBetween(c,L[((i+1)%m+m)%m])}};
+  const pc=p.cars||1,segs=[];for(let k=pc;k>=0;k--)segs.push(seg(p.start-k));
+  runs.push({i:-1,p:true,cars:pc,segs,s:pc+.5,st:0,stopAt:-1,on:0,wait:-1,w:0,v:sp*(V.pirateSpeed||.6)});
+  lap=Math.max(lap,m/(sp*(V.pirateSpeed||.6)));
+ }
+ const H=V.pirates.length?lap+2:12,TMAX=120;
+ const occ=(o,x,y)=>{const e=o.segs[Math.min(o.segs.length-1,Math.floor(o.s))];if(e&&e.x===x&&e.y===y)return true;
+  for(let k=1;k<=o.cars;k++){const ci=Math.floor(o.s-CARG*k);if(ci>=0){const c=o.segs[ci];if(c&&c.x===x&&c.y===y)return true}}return false};
+ const crash=(S,tr,kind,x,y,o)=>({crash:{kind,x,y,a:tr.p?-1:tr.i,b:o?(o.p?-1:o.i):null,t:S.t}});
+ function adv(S,tr){
+  const lp=tr.segs[tr.segs.length-1],hold=()=>{tr.s=tr.segs.length-.001};
+  if(lp.exit===4){const q=C[K(lp.x,lp.y)].pair,c=at(q.x,q.y);
+   for(const o of S.runs)if(o!==tr&&occ(o,q.x,q.y)){hold();return crash(S,tr,'bump',q.x,q.y,o)}
+   tr.segs.push({x:q.x,y:q.y,entry:4,exit:c.open});return null}
+  const nx=lp.x+DX[lp.exit],ny=lp.y+DY[lp.exit],entry=opp(lp.exit),c=at(nx,ny);
+  if(!c){hold();return crash(S,tr,'edge',nx,ny)}
+  if(!tr.p&&tr.segs.length>n*n*3){hold();return crash(S,tr,'loop',nx,ny)}
+  if(!tr.p&&c.signal){const R=S.rel[tr.i],r=R[tr.w];
+   if(r===undefined){hold();tr.wait=K(nx,ny);return {decide:tr}}
+   if(S.t<r-1e-9){hold();tr.wait=K(nx,ny);return null}}
+  for(const o of S.runs)if(o!==tr&&occ(o,nx,ny)){hold();return crash(S,tr,'bump',nx,ny,o)}
+  if(!tr.p&&c.signal)tr.w++;
+  if(c.t==='ob'){hold();return crash(S,tr,'ob',nx,ny)}
+  if(c.t==='depot'){hold();return crash(S,tr,'shed',nx,ny)}
+  if(c.t==='portal'&&entry!==c.open){hold();return crash(S,tr,'portal',nx,ny)}
+  if(c.t==='station'){if(c.train!==tr.i){hold();return crash(S,tr,'station',nx,ny)}
+   tr.segs.push({x:nx,y:ny,entry,exit:opp(entry)});tr.stopAt=tr.segs.length-1+.5;tr.on=1;return null}
+  let cc=c;const k=K(nx,ny);
+  if(c.chg&&!tr.p){const q=c.chg.req[Math.min(S.ent[k],c.chg.req.length-1)];cc=Object.assign({},c);if(c.t==='switch')cc.sel=q;else cc.conns=q}
+  const ex=exitFor(cc,entry);
+  if(ex===null){hold();return crash(S,tr,'rails',nx,ny)}
+  if(ex===4){tr.segs.push({x:nx,y:ny,entry,exit:4});return null}
+  if(ex===-1){tr.segs.push({x:nx,y:ny,entry,exit:-1});tr.stopAt=tr.segs.length-1+.85;tr.on=2;return null}
+  if(!tr.p&&c.chg)S.ent[k]++;
+  tr.segs.push({x:nx,y:ny,entry,exit:ex});return null;
+ }
+ // one frame of the game, which can stop part-way when a train reaches a red light nobody has decided about yet
+ function frame(S){
+  for(;S.ti<S.runs.length;S.ti++){
+   const tr=S.runs[S.ti];if(tr.st!==0)continue;
+   if(tr.wait>=0){const r=S.rel[tr.i][tr.w];if(S.t<r-1e-9)continue;tr.wait=-1}
+   tr.s+=tr.v*SIM_DT;
+   if(tr.stopAt<0)while(tr.st===0&&tr.wait<0&&tr.stopAt<0&&tr.s>=tr.segs.length){const res=adv(S,tr);if(res){if(res.decide)S.ti++;return res}}
+   if(tr.st===0&&tr.stopAt>=0&&tr.s>=tr.stopAt){tr.s=tr.stopAt;if(tr.on===1)tr.st=1;else return crash(S,tr,'dead',tr.segs[tr.segs.length-1].x,tr.segs[tr.segs.length-1].y)}
+  }
+  S.ti=0;S.t+=SIM_DT;
+  if(S.runs.every(o=>o.p||o.st===1))return {win:true};
+  return null;
+ }
+ const clone=S=>({t:S.t,ti:S.ti,ent:S.ent.slice(),rel:S.rel.map(a=>a.slice()),runs:S.runs.map(o=>Object.assign({},o,{segs:o.segs.slice()}))});
+ function run(S){
+  for(;;){
+   if(++ticks>tickBudget){aborted=true;return {ok:false}}
+   if(S.t>TMAX)return {ok:false,crash:{kind:'slow',t:S.t}};
+   const r=frame(S);if(!r)continue;
+   if(r.win)return {ok:true,rel:S.rel};
+   if(r.crash)return {ok:false,crash:r.crash};
+   const tr=r.decide,t0=S.t;let first=null;
+   for(let j=0;j*SIM_STEP<=H;j++){
+    const tt=t0+j*SIM_STEP,S2=clone(S);S2.rel[tr.i][tr.w]=tt;
+    const r2=run(S2);if(aborted)return {ok:false};
+    if(r2.ok){const S3=clone(S);S3.rel[tr.i][tr.w]=tt+SIM_ROB;const r3=run(S3);if(aborted)return {ok:false};if(r3.ok)return r2}
+    else if(!first)first=r2.crash;
+   }
+   return {ok:false,crash:first};
+  }
+ }
+ // 1. a careful player: every 0.1 s, let a waiting train go if it is safe now and still safe a little later
+ const HELD=1e9;
+ function look(S,tr,delay){   // run ahead with this train let go after delay; other waiting trains stay put
+  const S2=clone(S),me=S2.runs[S.runs.indexOf(tr)],t1=S.t+delay+15;S2.rel[tr.i][tr.w]=S.t+delay;
+  for(;;){if(++ticks>tickBudget){aborted=true;return false}
+   const r=frame(S2);
+   if(r){if(r.win)return true;if(r.crash)return false;S2.rel[r.decide.i][r.decide.w]=HELD;if(r.decide===me)return true;continue}
+   if(me.st===1||S2.t>t1)return true}
+ }
+ function careful(S){
+  let firstCrash=null;
+  for(;;){
+   if(++ticks>tickBudget){aborted=true;return {ok:false}}
+   if(S.t>TMAX)return {ok:false,crash:{kind:'slow',t:S.t}};
+   const r=frame(S);
+   if(r&&r.win)return {ok:true,rel:S.rel};
+   if(r&&r.crash)return {ok:false,crash:r.crash};
+   if(r&&r.decide)S.rel[r.decide.i][r.decide.w]=HELD;
+   if(S.ti===0&&(r&&r.decide||Math.round(S.t/SIM_DT)%6===0))
+    for(const tr of S.runs)if(!tr.p&&tr.wait>=0&&S.rel[tr.i][tr.w]===HELD&&look(S,tr,0)&&look(S,tr,SIM_ROB)){S.rel[tr.i][tr.w]=S.t}
+   if(aborted)return {ok:false};
+  }
+ }
+ const S0={t:0,ti:0,ent:new Int16Array(n*n),rel:V.trains.map(()=>[]),runs};
+ const g=careful(clone(S0));
+ if(g.ok||aborted)return {ok:g.ok,rel:g.rel,crash:g.crash,aborted};
+ // 2. otherwise search through the times to let trains go
+ tickBudget=ticks+Math.min(tickBudget-ticks,1500000);
+ const res=run(S0);
+ return {ok:res.ok,rel:res.rel,crash:res.crash||g.crash,aborted};
+}
+// Put a found solution into a level, so the Help button can show it.
+function applySolution(V,sol){
+ const n=V.size;
+ V.cells.forEach((c,k)=>{
+  if(c.t==='empty'){c.sol=sol.pUse[k]?sidesOf(sol.piece[k]):null}
+  else if(c.t==='rot'&&!c.chg){if(sol.rot[k]>=0){c.rotSol=sol.rot[k];c.sol=c.shape==='d'?[0,1]:rotConns(c.shape,sol.rot[k])}else{c.sol=null;delete c.rotSol}}
+  else if(c.t==='switch'&&!c.chg)c.solSel=sol.sel[k]>=0?sol.sel[k]:c.sel;
+ });
+ V.paths=sol.routes.map(r=>r.map(s=>({x:s.x,y:s.y})));
+ V.solution=sol;
+}
+
+// ---------- made levels: the maker's own layout, its share code, and turning it into a level to play ----------
+// Maker squares use the game's own pieces: 'empty' (open ground the player may draw on), 'fixed' (bolted track;
+// hide = the player has to draw it, sig = traffic light, tun = under a hill), 'rot' (spinner), 'switch' (points),
+// 'cross', 'portal', 'ob' (scenery), 'ploop' (pirate track), 'depot' and 'station'. Names are not stored:
+// each device shows its own names, so a shared level never carries anybody's name.
+const MADE_MAX_TRAINS=4,PSPEEDS=[.55,.7,.85];
+const TRAIN_COLS=[0,2,3,6,1,5,4,7];
+function newMade(size,kid){
+ const cells=[];for(let k=0;k<size*size;k++)cells.push({t:'empty',conns:[],gem:false});
+ return {size,kid:!!kid,title:'',tricky:kid?0:0,mustGems:false,pspeed:1,trains:[],pir:[],cells};
+}
+const mask=a=>a.reduce((m,d)=>m|1<<d,0);
+// a little pseudo-random number for each square, so scenery looks the same every time
+const hash01=(x,y,s)=>{let h=(x*374761393+y*668265263+(s||0)*2246822519)>>>0;h=Math.imul(h^h>>>13,1274126177)>>>0;return ((h^h>>>16)>>>0)/4294967296};
+function strHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+
+// ---- share code: a few bytes, written with letters and numbers that are safe in a link ----
+const B64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+function b64e(b){let s='';for(let i=0;i<b.length;i+=3){const v=b[i]<<16|(b[i+1]||0)<<8|(b[i+2]||0);s+=B64[v>>18&63]+B64[v>>12&63]+(i+1<b.length?B64[v>>6&63]:'')+(i+2<b.length?B64[v&63]:'')}return s}
+function b64d(s){const out=[];let v=0,bits=0;for(let i=0;i<s.length;i++){const x=B64.indexOf(s[i]);if(x<0)return null;v=(v<<6|x)&0xffffff;bits+=6;if(bits>=8){bits-=8;out.push(v>>bits&255)}}return out}
+function utf8(s){try{return unescape(encodeURIComponent(s))}catch(e){return ''}}
+function unutf8(s){try{return decodeURIComponent(escape(s))}catch(e){return ''}}
+const CODE_VER=1;
+function encodeMade(M){
+ const n=M.size,b=[CODE_VER,n,(M.kid?1:0)|(M.mustGems?2:0)|((M.tricky||0)&3)<<2|((M.pspeed===undefined?1:M.pspeed)&3)<<4];
+ // the name: at most 60 bytes
+ let tt=String(M.title||'').slice(0,40),t=utf8(tt);while(t.length>60){tt=tt.slice(0,-1);t=utf8(tt)}b.push(t.length);for(let i=0;i<t.length;i++)b.push(t.charCodeAt(i)&255);
+ const at=k=>M.cells[k];
+ b.push(M.trains.length);
+ M.trains.forEach((tr,i)=>{let d=-1,st=255,dir=0;M.cells.forEach((c,k)=>{if(c.t==='depot'&&c.train===i){d=k;dir=c.dir}if(c.t==='station'&&c.train===i)st=k});
+  b.push((tr.col&15)|((tr.cars||1)-1&3)<<4,d<0?255:d,dir&3,st)});
+ b.push(M.pir.length);M.pir.forEach(p=>b.push(p.start&255,(p.rev?1:0)|((p.cars||1)-1&3)<<1));
+ for(let k=0;k<n*n;k++){const c=at(k),g=c.gem?1:0;
+  switch(c.t){
+   case 'fixed':b.push(1|mask(c.conns)<<4,g|(c.hide?2:0)|(c.sig?4:0)|(c.tun?8:0));break;
+   case 'rot':b.push(2|(c.shape==='s'?0:c.shape==='c'?1:2)<<4|g<<6,(c.rot&3)|(c.shape!=='d'&&c.rotSol>=0?(c.rotSol&3)<<2|16:0));break;
+   case 'switch':b.push(3|g<<4|(c.tun?2:0)<<4,(c.trunk&3)|(c.br[0]&3)<<2|(c.br[1]&3)<<4|(c.sel&1)<<6);break;
+   case 'cross':b.push(4|(c.pl?mask(c.pl):0)<<4);break;
+   case 'portal':b.push(5|((c.open&3)|(c.pcol&3)<<2)<<4);break;
+   case 'ob':b.push(6|(c.ob&7)<<4);break;
+   case 'ploop':b.push(7|mask(c.conns)<<4);break;
+   case 'depot':b.push(8);break;
+   case 'station':b.push(8|1<<4);break;
+   default:b.push(0|g<<4);
+  }
+ }
+ let sum=0;for(const x of b)sum=sum+x&255;b.push(sum);
+ return b64e(b);
+}
+function decodeMade(code){
+ const b=b64d(String(code||'').trim());if(!b||b.length<8)return null;
+ let sum=0;for(let i=0;i<b.length-1;i++)sum=sum+b[i]&255;if(sum!==b[b.length-1])return null;
+ let p=0;const get=()=>p<b.length-1?b[p++]:-1;
+ if(get()!==CODE_VER)return null;
+ const n=get();if(n<4||n>10)return null;
+ const f=get(),M=newMade(n,f&1);M.mustGems=!!(f&2);M.tricky=f>>2&3;M.pspeed=Math.min(2,f>>4&3);
+ const tl=get();if(tl<0||tl>60)return null;let t='';for(let i=0;i<tl;i++)t+=String.fromCharCode(get());M.title=unutf8(t).replace(/[<>&"'`\\]/g,'').slice(0,40);
+ const T=get();if(T<0||T>MADE_MAX_TRAINS)return null;const tr=[];
+ for(let i=0;i<T;i++){const a=get(),d=get(),dir=get(),st=get();if(st<0)return null;tr.push({col:Math.min(12,a&15),cars:(a>>4&3)+1,d,dir:dir&3,st});M.trains.push({col:Math.min(12,a&15),cars:(a>>4&3)+1})}
+ const P=get();if(P<0||P>4)return null;for(let i=0;i<P;i++){const s=get(),fl=get();if(fl<0)return null;M.pir.push({start:s,rev:!!(fl&1),cars:(fl>>1&3)+1})}
+ const sides=m=>sidesOf(m&15);
+ for(let k=0;k<n*n;k++){const a=get();if(a<0)return null;const kind=a&15,d=a>>4,c={t:'empty',conns:[],gem:false};
+  if(kind===0)c.gem=!!(d&1);
+  else if(kind===1){const e=get();if(e<0)return null;c.t='fixed';c.conns=sides(d);c.gem=!!(e&1);if(e&2)c.hide=true;if(e&4)c.sig=true;if(e&8)c.tun=true;if(!c.conns.length||c.conns.length>2)return null}
+  else if(kind===2){const e=get();if(e<0)return null;c.t='rot';c.shape=['s','c','d'][d&3]||'s';c.gem=!!(d>>2&1);c.rot=e&3;if(c.shape==='d')c.rot&=1;if(e&16&&c.shape!=='d')c.rotSol=e>>2&3}
+  else if(kind===3){const e=get();if(e<0)return null;c.t='switch';c.gem=!!(d&1);if(d&2)c.tun=true;c.trunk=e&3;c.br=[e>>2&3,e>>4&3];c.sel=e>>6&1;
+   if(c.br[0]===c.br[1]||c.br.includes(c.trunk))return null}
+  else if(kind===4){c.t='cross';c.conns=[0,1,2,3];if(d){const pl=sides(d);if(pl.length!==2||pl[0]!==opp(pl[1]))return null;c.pl=pl}}
+  else if(kind===5){c.t='portal';c.open=d&3;c.pcol=d>>2&3}
+  else if(kind===6){c.t='ob';c.ob=Math.min(4,d&7)}
+  else if(kind===7){c.t='ploop';c.conns=sides(d);if(!c.conns.length||c.conns.length>2)return null}
+  else if(kind===8){}   // a shed or station: filled in from the trains below
+  else return null;
+  M.cells.push(c);
+ }
+ M.cells.splice(0,n*n);   // newMade made empty squares first; keep the decoded ones
+ tr.forEach((t,i)=>{if(t.d<n*n&&t.d>=0)M.cells[t.d]={t:'depot',train:i,dir:t.dir,conns:[],gem:false};if(t.st<n*n)M.cells[t.st]={t:'station',train:i,conns:[],gem:false}});
+ for(let i=0;i<M.trains.length;i++)if(M.cells.filter(c=>c.t==='depot'&&c.train===i).length!==1)return null;   // every train needs its shed
+ M.pir=M.pir.filter(q=>q.start<n*n);
+ return M;
+}
+function cloneMade(M){return JSON.parse(JSON.stringify(M))}
+
+// ---- pirate loops: pirate track must go all the way round ----
+function pirSides(c){return c.t==='ploop'?c.conns:c.t==='cross'&&c.pl?c.pl:null}
+function pirLoops(M){
+ const n=M.size,K=(x,y)=>y*n+x,cells=M.cells,inb=(x,y)=>x>=0&&y>=0&&x<n&&y<n;
+ const loopOf=new Int16Array(n*n).fill(-1),bad=[],loops=[];
+ // squares whose pirate track doesn't join up with its neighbours
+ cells.forEach((c,k)=>{const s=pirSides(c);if(!s)return;const x=k%n,y=(k-x)/n;
+  if(s.length!==2){bad.push(k);return}
+  for(const d of s){const nx=x+DX[d],ny=y+DY[d];const ns=inb(nx,ny)?pirSides(cells[K(nx,ny)]):null;if(!ns||!ns.includes(opp(d))){bad.push(k);break}}});
+ const badSet=new Set(bad);
+ cells.forEach((c,k)=>{if(!pirSides(c)||loopOf[k]>=0||badSet.has(k))return;
+  const L=[],id=loops.length;let cur=k,from=-1,ok=true;
+  for(let g=0;g<n*n+2;g++){const x=cur%n,y=(cur-x)/n;L.push(cur);loopOf[cur]=id;const s=pirSides(cells[cur]);
+   const out=s[0]===from?s[1]:s[0];const nx=x+DX[out],ny=y+DY[out],nk=K(nx,ny);
+   if(!inb(nx,ny)){ok=false;break}if(nk===k)break;if(badSet.has(nk)||loopOf[nk]>=0){ok=false;break}from=opp(out);cur=nk}
+  if(!ok){L.forEach(q=>bad.push(q));return}
+  loops.push(L)});
+ return {loops,bad,loopOf};
+}
+// ---- what stops a made level from being played at all ----
+function madeProblems(M){
+ const out=[];
+ if(!M.trains.length)out.push({kind:'notrains'});
+ M.trains.forEach((t,i)=>{if(!M.cells.some(c=>c.t==='station'&&c.train===i))out.push({kind:'nostation',train:i})});
+ const pc={};M.cells.forEach((c,k)=>{if(c.t==='portal')(pc[c.pcol]=pc[c.pcol]||[]).push(k)});
+ for(const col in pc)if(pc[col].length!==2)out.push({kind:'portal',cells:pc[col],col:+col});
+ const pl=pirLoops(M);if(pl.bad.length)out.push({kind:'pirloop',cells:pl.bad});
+ return out;
+}
+// ---- a level the game can show or play ----
+// play=true: hidden track becomes open ground for the player to draw on.
+function madeToLV(M,descs,play){
+ const n=M.size,K=(x,y)=>y*n+x;
+ const cells=M.cells.map((e,k)=>{const x=k%n,y=(k-x)/n,c={x,y,t:e.t,conns:(e.conns||[]).slice(),gem:!!e.gem,sol:null,deco:hash01(x,y,7)};
+  switch(e.t){
+   case 'fixed':if(e.hide){if(play){c.t='empty';c.sol=c.conns;c.conns=[]}else c.hide=true}else{if(e.sig&&c.conns.length===2)c.signal={red:true};if(e.tun)c.tun=1}break;
+   case 'rot':c.shape=e.shape;c.rot=e.rot;c.conns=e.shape==='d'?[0,1,2,3]:rotConns(e.shape,e.rot);if(e.rotSol>=0&&e.shape!=='d'){c.rotSol=e.rotSol;c.sol=rotConns(e.shape,e.rotSol)}break;
+   case 'switch':c.trunk=e.trunk;c.br=e.br.slice();c.sel=e.sel;c.solSel=e.sel;c.conns=[];if(e.tun)c.tun=1;break;
+   case 'cross':c.conns=[0,1,2,3];if(e.pl)c.pl=e.pl.slice();break;
+   case 'portal':c.open=e.open;c.pcol=e.pcol;break;
+   case 'ob':c.ob=e.ob;break;
+   case 'depot':c.train=e.train;c.dir=e.dir;c.conns=[];break;
+   case 'station':c.train=e.train;c.lab=descs[e.train]?descs[e.train].st:{t:'?'};c.say=descs[e.train]?descs[e.train].say:'';break;
+  }
+  return c});
+ // portals of the same colour are twins
+ const pc={};cells.forEach(c=>{if(c.t==='portal')(pc[c.pcol]=pc[c.pcol]||[]).push(c)});
+ for(const col in pc){const a=pc[col];if(a.length===2){a[0].pair={x:a[1].x,y:a[1].y};a[1].pair={x:a[0].x,y:a[0].y}}}
+ // tunnels: neighbouring squares under a hill make one hill
+ const tunnels=[],seen=new Set();
+ cells.forEach(c=>{if(!c.tun||seen.has(c))return;const run=[],q=[c];seen.add(c);
+  while(q.length){const a=q.pop();run.push({x:a.x,y:a.y});for(let d=0;d<4;d++){const b=cells[K(a.x+DX[d],a.y+DY[d])];if(b&&a.x+DX[d]>=0&&a.x+DX[d]<n&&b.tun&&!seen.has(b)){seen.add(b);q.push(b)}}}
+  const id=tunnels.length+1;run.forEach(q2=>{cells[K(q2.x,q2.y)].tun=id});tunnels.push({cells:run})});
+ const trains=M.trains.map((t,i)=>{const d=cells.find(c=>c.t==='depot'&&c.train===i),s=cells.find(c=>c.t==='station'&&c.train===i);
+  return {friend:descs[i],cars:t.cars||1,depot:d?{x:d.x,y:d.y}:null,dir:d?d.dir:0,station:s?{x:s.x,y:s.y}:null}});
+ const pl=pirLoops(M),pirates=[];
+ for(const p of M.pir){const id=pl.loopOf[p.start];if(id<0||pl.bad.includes(p.start))continue;
+  let L=pl.loops[id].slice();const i0=L.indexOf(p.start);L=L.slice(i0).concat(L.slice(0,i0));if(p.rev)L=[L[0]].concat(L.slice(1).reverse());
+  if(pirates.some(q=>q.id===id))continue;
+  pirates.push({id,loop:L.map(k=>({x:k%n,y:(k-k%n)/n})),start:0,cars:p.cars||1})}
+ return {s:9,l:0,made:true,speed:1,kind:'puzzle',expert:false,mustGems:!!M.mustGems,size:n,cells,gemsTotal:cells.filter(c=>c.gem).length,paths:[],
+  pirateSpeed:PSPEEDS[M.pspeed===undefined?1:M.pspeed]||.7,trains,tunnels,pirates};
+}
+// ---- children's levels: "Puzzle" and "Tricky" hide some of the drawn track and turn some into spinners ----
+function kidify(V,sol,tricky,seed){
+ if(!tricky)return;
+ const r=rngOf(seed>>>0),n=V.size,use=new Int8Array(n*n),cand=[];
+ for(const rt of sol.routes)for(const s of rt||[])use[s.y*n+s.x]++;
+ for(const rt of sol.routes)for(let j=1;j<(rt||[]).length-1;j++){const s=rt[j],c=V.cells[s.y*n+s.x];
+  if(c.t==='fixed'&&!c.signal&&!c.tun&&c.conns.length===2&&use[s.y*n+s.x]===1&&!cand.includes(c))cand.push(c)}
+ shuffle(cand,r);
+ const nh=Math.max(cand.length?1:0,Math.round(cand.length*(tricky===1?.45:.65))),ns=Math.round(cand.length*(tricky===1?.15:.3));
+ cand.slice(0,nh).forEach(c=>{c.sol=c.conns;c.conns=[];c.t='empty'});
+ cand.slice(nh,nh+ns).forEach(c=>{const sh=c.conns[0]===opp(c.conns[1])?'s':'c';c.t='rot';c.shape=sh;c.sol=c.conns.slice();
+  for(let q=0;q<4;q++)if(sameSet(rotConns(sh,q),c.sol)){c.rotSol=q;break}
+  c.rot=(c.rotSol+(sh==='s'?1:1+Math.floor(r()*3)))%4;c.conns=rotConns(sh,c.rot)});
+ if(tricky>=2){   // a spare spinner or two that leads nowhere
+  const free=shuffle(V.cells.filter(c=>c.t==='empty'&&!c.sol&&!c.gem),r).slice(0,2);
+  free.forEach(c=>{c.t='rot';c.shape=r()<.5?'s':'c';c.rot=Math.floor(r()*4);c.conns=rotConns(c.shape,c.rot)})}
+}
+
+// ---------- suggestions: the smallest change that would get a train home ----------
+// Costs: drawing on open ground 0, following track 0, finishing the end of a bolted track 1, turning a shed
+// door 2, making a crossing 2, rubbing out a bolted piece 3, taking away scenery 4.
+function cheapRoute(V,i,res){
+ const n=V.size,N=n*n,K=(x,y)=>y*n+x,inb=(x,y)=>x>=0&&y>=0&&x<n&&y<n,cells=V.cells,t=V.trains[i];
+ if(!t.depot||!t.station)return null;
+ const D=new Float64Array(N*4).fill(Infinity),prev=new Int32Array(N*4).fill(-2),how=new Array(N*4),heap=[];
+ const push=(c,s)=>{heap.push([c,s]);let j=heap.length-1;while(j>0){const p=(j-1)>>1;if(heap[p][0]<=heap[j][0])break;const z=heap[p];heap[p]=heap[j];heap[j]=z;j=p}};
+ const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let j=0;for(;;){const l=2*j+1,r=l+1;let m=j;
+  if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===j)break;const z=heap[m];heap[m]=heap[j];heap[j]=z;j=m}}return top};
+ const enter=(from,k,side,cost,info)=>{const c=cells[k];
+  if(c.t==='depot'||(c.t==='station'&&c.train!==i)||(c.t==='portal'&&side!==c.open))return;
+  const s=k*4+side;if(cost<D[s]-1e-9){D[s]=cost;prev[s]=from;how[s]=info;push(cost,s)}};
+ for(let d=0;d<4;d++){const nx=t.depot.x+DX[d],ny=t.depot.y+DY[d];if(!inb(nx,ny))continue;
+  enter(-1,K(nx,ny),opp(d),d===t.dir?0:2,{exit:d,fix:d===t.dir?null:{kind:'door',x:t.depot.x,y:t.depot.y,dir:d,train:i}})}
+ while(heap.length){
+  const top=pop(),cost=top[0],s=top[1];if(cost>D[s]+1e-9)continue;
+  const k=s>>2,e=s&3,c=cells[k],x=k%n,y=(k-x)/n;
+  if(c.t==='station'&&c.train===i){
+   const st=[];for(let q=s;q>=0;q=prev[q])st.unshift(q);
+   const steps=st.map((q,j)=>({x:(q>>2)%n,y:((q>>2)-(q>>2)%n)/n,k:q>>2,entry:q&3,exit:j+1<st.length?how[st[j+1]].exit:opp(q&3)}));
+   const fixes=[];st.forEach(q=>{const f=how[q]&&how[q].fix;if(f)fixes.push(f)});
+   return {cost,steps,fixes};
+  }
+  const opts=[],r=res&&res.get(k);
+  if(r&&c.t!=='cross'){
+   if(r[0]===opp(r[1])&&e!==r[0]&&e!==r[1]&&(c.t==='empty'||c.t==='fixed'))opts.push([opp(e),2,{kind:'cross',x,y,train:i}]);
+  }else switch(c.t){
+   case 'empty':for(let d=0;d<4;d++)if(d!==e)opts.push([d,0,null]);break;
+   case 'ob':for(let d=0;d<4;d++)if(d!==e)opts.push([d,4,{kind:'ob',x,y,train:i}]);break;
+   case 'fixed':{const cn=c.conns,on=cn.length===2&&cn.includes(e);
+    if(on)opts.push([cn[0]===e?cn[1]:cn[0],0,null]);
+    for(let d=0;d<4;d++){if(d===e||(on&&cn.includes(d)))continue;
+     if(cn.length===1&&cn[0]===e)opts.push([d,1,{kind:'extend',x,y,conns:[e,d],train:i}]);
+     else opts.push([d,3,{kind:'track',x,y,conns:[e,d],train:i}])}
+    break}
+   case 'ploop':{const cn=c.conns;if(cn.includes(e))opts.push([cn[0]===e?cn[1]:cn[0],0,null]);
+    else if(cn[0]===opp(cn[1]))opts.push([opp(e),2,{kind:'cross',x,y,pl:cn.slice(),train:i}]);break}
+   case 'cross':opts.push([opp(e),0,null]);break;
+   case 'rot':if(c.shape==='d'){for(let p=0;p<2;p++)for(const q of dPairs(p)){if(q[0]===e)opts.push([q[1],0,null]);if(q[1]===e)opts.push([q[0],0,null])}}
+    else for(let p=0;p<4;p++){const q=rotConns(c.shape,p);if(q[0]===e)opts.push([q[1],0,null]);else if(q[1]===e)opts.push([q[0],0,null])}break;
+   case 'switch':if(e===c.trunk)c.br.forEach(d=>opts.push([d,0,null]));else if(c.br.includes(e))opts.push([c.trunk,0,null]);break;
+   case 'portal':{if(!c.pair)break;const q=c.pair,qc=cells[K(q.x,q.y)],nx=q.x+DX[qc.open],ny=q.y+DY[qc.open];
+    if(inb(nx,ny))enter(s,K(nx,ny),opp(qc.open),cost+.01,{exit:4,fix:null});break}
+  }
+  for(const o of opts){const d=o[0],nx=x+DX[d],ny=y+DY[d];if(!inb(nx,ny))continue;enter(s,K(nx,ny),opp(d),cost+o[1]+.01,{exit:d,fix:o[2]})}
+ }
+ return null;
+}
+// all the trains together, trying each order and keeping the cheapest
+function cheapAll(V){
+ const T=V.trains.length,idx=V.trains.map((_,i)=>i),perms=[];
+ const perm=(a,l)=>{if(perms.length>=120)return;if(l===a.length){perms.push(a.slice());return}for(let j=l;j<a.length;j++){[a[l],a[j]]=[a[j],a[l]];perm(a,l+1);[a[l],a[j]]=[a[j],a[l]]}};
+ perm(idx,0);
+ let best=null;
+ for(const p of perms){
+  const res=new Map();let cost=0,fixes=[],ok=true,routes=[];
+  for(const i of p){const r=cheapRoute(V,i,res);if(!r){ok=false;break}cost+=r.cost;fixes=fixes.concat(r.fixes);routes[i]=r.steps;
+   for(const s of r.steps){const c=V.cells[s.k];if(c.t==='empty'||c.t==='fixed')res.set(s.k,[s.entry,s.exit])}}
+  if(ok&&(!best||cost<best.cost))best={cost,fixes,routes};
+ }
+ return best;
+}
+// What to say when a level can't be solved. R is what solveLevel said.
+function adviseLevel(V,R){
+ if(R.why==='notrains')return {kind:'notrains'};
+ if(R.why==='nostation')return {kind:'nostation',train:R.train};
+ const n=V.size;
+ if(R.why==='bump'&&R.bump&&R.bumpRoutes){
+  const b=R.bump,cand=[b.a,b.b].filter(i=>i!==null&&i>=0);
+  for(const i of cand){const rt=R.bumpRoutes[i];if(!rt)continue;
+   let j=rt.findIndex((s,q)=>q>0&&s.x===b.x&&s.y===b.y);if(j<0)j=rt.length-1;
+   for(let q=j-1;q>=1;q--){const s=rt[q],c=V.cells[s.y*n+s.x];
+    if(s.entry===4||s.exit===4)continue;
+    if((c.t==='empty'||(c.t==='fixed'&&c.conns.length===2))&&!c.signal&&!c.tun)return {kind:'bump',a:b.a,b:b.b,x:b.x,y:b.y,light:{x:s.x,y:s.y,conns:[s.entry,s.exit],train:i}};
+    if(c.signal)break}
+  }
+  return {kind:'bump',a:b.a,b:b.b,x:b.x,y:b.y,light:null};
+ }
+ const best=cheapAll(V);
+ if(!best){
+  // find a train that can't get home even with changes
+  for(let i=0;i<V.trains.length;i++)if(!cheapRoute(V,i,null))return {kind:'cutoff',train:i};
+  return {kind:'tangle'};
+ }
+ if(best.fixes.length){
+  const seen=new Set(),fixes=best.fixes.filter(f=>{const key=f.x+','+f.y+f.kind;if(seen.has(key))return false;seen.add(key);return true});
+  return {kind:'fixes',fixes,train:fixes[0].train};
+ }
+ return {kind:R.sure===false?'unsure':'tangle'};
+}
 //#LOGIC-END
 
 /* ---------- state ---------- */
@@ -617,7 +1178,7 @@ const gameOpts=s=>({roster:roster(),me:cleanName(names.me)||null,learn:s===0?sav
 function setTitle(){document.body.classList.toggle('xmas',!!SK.santa);const me=cleanName(names.me),t=me?me+"'s "+SK.place:'My '+SK.place;$('skinb').textContent='Style: '+SK.label;$('ttl').textContent=t;document.title=t+' (test)'}
 
 const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d');
+const cv=$('cv');let ctx=cv.getContext('2d');
 // Pointer Events arrived in iOS 13; older iPads only send touch (and mouse) events.
 function on(el,type,fn){
  if(window.PointerEvent){el.addEventListener(type,fn);return}
@@ -685,7 +1246,7 @@ const INTRO={
 };
 function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
 function loadLevel(s,l,quiet){
- LV=genLevel(s,l,gameOpts(s));applySanta();applyRoad();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ LV=genLevel(s,l,gameOpts(s));applySanta();applyRoad();mode='edit';$('edb').style.display='none';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
  if(s>=1&&s!==6)save.cur={s,l};persist();
  $('lvl').textContent=s===0?`${save.learn.what==='pictures'?'Pictures':save.learn.what==='numbers'?'Numbers':save.learn.what==='both'?'Letters and numbers':'Letters'} · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
  const ns=LV.trains.map(t=>t.friend.name);
@@ -744,6 +1305,7 @@ function evCell(e,strict){
 }
 on(cv,'pointerdown',e=>{
  ac();
+ if(MK.on){mkDown(e);e.preventDefault();return}
  if(mode==='crashed'||mode==='won')resetRun();
  const c=evCell(e,false);if(!c)return;
  dragId=e.pointerId;dragCell=c;dragMoved=false;dragLast=mode==='edit'?c:null;
@@ -751,6 +1313,7 @@ on(cv,'pointerdown',e=>{
  e.preventDefault();
 });
 on(cv,'pointermove',e=>{
+ if(MK.on)return mkMove(e);
  if(e.pointerId!==dragId||!dragLast||mode!=='edit')return;
  const c=evCell(e,true);if(!c||c===dragLast)return;
  let cur=dragLast,g=0;
@@ -761,6 +1324,7 @@ on(cv,'pointermove',e=>{
  dragLast=cur;dragMoved=true;
 });
 function endDrag(e){
+ if(MK.on)return mkUp(e);
  if(e.pointerId!==dragId)return;
  const c=dragCell;
  if(!dragMoved&&c&&!tapCell(c)&&mode==='edit'){
@@ -867,9 +1431,10 @@ function updateRuns(dt){
 }
 function win(){
  const got=LV.cells.filter(c=>c.got).length,tot=LV.gemsTotal;
- if(LV.expert&&got<tot){mode='run';const t=runs.find(o=>!o.pirate);return crash(t,`Everyone got home, but ${tot-got} gem${tot-got>1?'s were':' was'} missed. Every gem must be collected!`)}
+ if((LV.expert||LV.mustGems)&&got<tot){mode='run';const t=runs.find(o=>!o.pirate);return crash(t,`Everyone got home, but ${tot-got} gem${tot-got>1?'s were':' was'} missed. Every gem must be collected!`)}
  mode='won';
  const stars=LV.expert?(!LV.hints?3:LV.hints<=2?2:1):!tot||got===tot?3:got>=tot/2?2:1;
+ if(LV.made)return winMade(stars);
  const {s,l}=LV,key=s+'-'+l;
  save.stars[key]=Math.max(save.stars[key]||0,stars);save.prog[s]=Math.max(prog(s),l+1);persist();
  sfx.win();
@@ -899,6 +1464,9 @@ function needsFix(c){
 }
 function hint(){
  if(mode!=='edit')resetRun();
+ if(LV.made&&LV.made.solved===undefined){   // made levels: work the answer out the first time Help is pressed
+  const V=madeToLV(LV.made.M,madeDescs(LV.made.M),true),R=solveLevel(V,{budget:1500000});LV.made.solved=R.ok;if(R.ok)applySolution(LV,R)}
+ if(LV.made&&!LV.made.solved){toast("I don't know the answer to this one");return}
  for(const P of LV.paths)for(let j=1;j<P.length-1;j++){
   const c=cellAt(P[j].x,P[j].y);
   if(!needsFix(c))continue;
@@ -1131,21 +1699,24 @@ function render(dt){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  for(const c of LV.cells){ctx.fillStyle=SK.ground[(c.x+c.y)%2];ctx.fillRect(c.x*cs,c.y*cs,cs+1,cs+1);if(SK.groundDeco)SK.groundDeco(c);
   if(c.t==='empty'&&!c.conns.length)circ((c.x+.5)*cs,(c.y+.5)*cs,cs*.035,SK.dot||'rgba(255,255,255,.45)')}
- if(mode==='edit'&&!LV.expert&&(LV.l<=2||(LV.s===2&&LV.l===4))){const a=.35+.25*Math.sin(tNow*4);ctx.setLineDash([cs*.12,cs*.08]);ctx.strokeStyle=`rgba(255,255,255,${a})`;ctx.lineWidth=cs*.05;
+ if(mode==='edit'&&!LV.expert&&!LV.made&&(LV.l<=2||(LV.s===2&&LV.l===4))){const a=.35+.25*Math.sin(tNow*4);ctx.setLineDash([cs*.12,cs*.08]);ctx.strokeStyle=`rgba(255,255,255,${a})`;ctx.lineWidth=cs*.05;
   for(const c of LV.cells)if(needsFix(c)){rr(c.x*cs+cs*.06,c.y*cs+cs*.06,cs*.88,cs*.88,cs*.14);ctx.stroke()}ctx.setLineDash([])}
  for(const c of LV.cells){
-  if(c.t==='fixed'||c.t==='cross'){ctx.fillStyle='rgba(90,70,40,.14)';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.12);ctx.fill()}
+  if((c.t==='fixed'&&!c.hide)||c.t==='cross'){ctx.fillStyle='rgba(90,70,40,.14)';rr(c.x*cs+cs*.04,c.y*cs+cs*.04,cs*.92,cs*.92,cs*.12);ctx.fill()}
   if(c.t==='cross'){
    if(c.pl){const o=c.pl[0]===0||c.pl[0]===2?1:0;track(c.x,c.y,o,opp(o),'fixed');track(c.x,c.y,c.pl[0],c.pl[1],'pirate')}
    else{track(c.x,c.y,0,2,'fixed');track(c.x,c.y,1,3,'fixed')}
   }
   else if(c.t==='rot')drawRot(c,dt);
   else if(c.t==='switch')drawSwitch(c);
-  else if(c.t==='ploop')track(c.x,c.y,c.conns[0],c.conns[1],'pirate');
+  else if(c.t==='ploop')track(c.x,c.y,c.conns[0],c.conns.length>1?c.conns[1]:-1,'pirate');
   else if(c.t==='portal')track(c.x,c.y,c.open,-1,'fixed');
+  else if(c.hide&&c.conns.length===2){   // the maker's track that the player will have to draw
+   ctx.globalAlpha=.42;track(c.x,c.y,c.conns[0],c.conns[1],null);ctx.globalAlpha=1;
+   ctx.setLineDash([cs*.1,cs*.07]);ctx.strokeStyle='rgba(23,50,77,.5)';ctx.lineWidth=cs*.035;rr(c.x*cs+cs*.08,c.y*cs+cs*.08,cs*.84,cs*.84,cs*.14);ctx.stroke();ctx.setLineDash([])}
   else if((c.t==='empty'||c.t==='fixed')&&c.conns.length===2)track(c.x,c.y,c.conns[0],c.conns[1],c.t==='fixed'?'fixed':null);
-  else if(c.t==='empty'&&c.conns.length===1)track(c.x,c.y,c.conns[0],-1);
-  if(c.t==='fixed'&&!c.signal)for(const [px,py] of [[.13,.13],[.87,.13],[.13,.87],[.87,.87]])circ((c.x+px)*cs,(c.y+py)*cs,cs*.035,'#7d6a50');
+  else if((c.t==='empty'||c.t==='fixed')&&c.conns.length===1)track(c.x,c.y,c.conns[0],-1,c.t==='fixed'?'fixed':null);
+  if(c.t==='fixed'&&!c.signal&&!c.hide)for(const [px,py] of [[.13,.13],[.87,.13],[.13,.87],[.87,.87]])circ((c.x+px)*cs,(c.y+py)*cs,cs*.035,'#7d6a50');
  }
  if(hintFx){hintFx.t-=dt;const c=hintFx.c;ctx.strokeStyle=`rgba(255,210,63,${Math.max(0,hintFx.t/1.6)})`;ctx.lineWidth=cs*.08;rr(c.x*cs+cs*.05,c.y*cs+cs*.05,cs*.9,cs*.9,cs*.15);ctx.stroke();if(hintFx.t<=0)hintFx=null}
  for(const c of LV.cells){if(c.t==='ob')drawObstacle(c);else if(c.t==='depot')drawDepot(c);else if(c.t==='station')drawStation(c);if(c.gem)drawGem(c);if(c.signal)drawSignal(c)}
@@ -1159,6 +1730,7 @@ function render(dt){
   ctx.beginPath();ctx.moveTo(X,by+cs*.2);ctx.lineTo(X-cs*.14,by);ctx.lineTo(X-cs*.06,by);ctx.lineTo(X-cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by);ctx.lineTo(X+cs*.14,by);ctx.closePath();ctx.fill();ctx.stroke();
  }
  if(dragLast&&mode==='edit'){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
+ if(LV.editing)mkOverlay();
  const RS=runs.length?runs:makeRuns('idle');
  RS.forEach(drawTrain);if(SK.wires)SK.wires();drawTunnels();drawPortals();RS.forEach(drawTag);
  drawParticles(dt);
@@ -1413,7 +1985,7 @@ const scroogeWords=w=>[[`Arrr! The pirate ${w}`,`Bah humbug! Scrooge's ${w}`],[`
  [`Pirate ${w}s!`,`Scrooge's ${w}s!`],[`Pirate ${w[0].toUpperCase()+w.slice(1)}s`,`Scrooge ${w[0].toUpperCase()+w.slice(1)}s`],['Watch out for pirates!','Watch out for Scrooge!']];
 const SANTA={name:'Santa',title:"Santa's train",badge:'Santa',say:'Santa',c:'#d32f2f',d:'#7f0000',l:'#ffebee',santa:1};
 function applySanta(){
- if(!SK.santa||!LV||LV.kind!=='puzzle')return;
+ if(!SK.santa||!LV||LV.kind!=='puzzle'||!LV.trains.length)return;
  const n=LV.trains.length;LV.trains[n===1?0:n-1].friend=Object.assign({},SANTA);
  const T=LV.trains.map(t=>t.friend);
  T.forEach(t=>{let k=1;while(k<3&&T.some(o=>o!==t&&o.name.slice(0,k).toUpperCase()===t.name.slice(0,k).toUpperCase()))k++;t.st={t:t.name[0].toUpperCase()+t.name.slice(1,k).toLowerCase()}});
@@ -1737,6 +2309,7 @@ $('mcard').addEventListener('click',e=>{
  const sb=e.target.closest('[data-set]');
  if(sb){const [k,v]=sb.dataset.set.split(':');save.learn[k]=v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v;persist();sfx.click();showLearn();return}
  const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+ if(MKA[k]){MKA[k](a);return}
  if(k==='savenames'){
   names={me:cleanName($('nmMe').value),friends:$('nmFr').value.split(/[\n,]+/).map(cleanName).filter(Boolean).slice(0,40)};
   try{localStorage.setItem(NAMES_KEY,JSON.stringify(names))}catch(_){}
@@ -1745,7 +2318,7 @@ $('mcard').addEventListener('click',e=>{
  if(k==='clearnames'){names={me:'',friends:[]};try{localStorage.removeItem(NAMES_KEY)}catch(_){}setTitle();showNames();return}
  closeModal();
  if(k==='retry')resetRun();
- else if(k==='again')loadLevel(LV.s,LV.l);
+ else if(k==='again'){if(LV.made)replayMade();else loadLevel(LV.s,LV.l)}
  else if(k==='next'){if(LV.l>=20&&NEXT[LV.s])loadLevel(NEXT[LV.s],1);else loadLevel(LV.s,LV.l+1)}
  else if(k==='learn'){$('title').classList.remove('on');loadLevel(0,prog(0))}
 });
@@ -1793,16 +2366,636 @@ $('play').onclick=()=>{ac();$('title').classList.remove('on');resume()};
 $('pick').onclick=()=>{ac();showLevels()};
 $('learnb').onclick=()=>{ac();showLearn()};
 $('namesb').onclick=()=>{ac();showNames()};
-$('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS).filter(skinOK),i=ks.indexOf(skinOK(save.skin)?save.skin:'rail');save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV)loadLevel(LV.s,LV.l,true)};
-$('home').onclick=()=>{closeModal();if(LV&&mode!=='edit')resetRun();$('title').classList.add('on')};
+$('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS).filter(skinOK),i=ks.indexOf(skinOK(save.skin)?save.skin:'rail');save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV&&(LV.made||LV.editing))LV=null;else if(LV)loadLevel(LV.s,LV.l,true)};
+$('home').onclick=()=>{closeModal();if(MK.on)mkClose();if(LV&&mode!=='edit')resetRun();$('title').classList.add('on')};
 $('snd').onclick=()=>{save.muted=!save.muted;persist();drawSnd();if(!save.muted)sfx.click()};
 $('go').onclick=()=>{ac();if(!LV)return;if(mode==='edit')startRun();else resetRun()};
 $('clear').onclick=()=>{if(!LV)return;if(mode!=='edit')resetRun();LV.cells.forEach(c=>{if(c.t==='empty')c.conns=[]});sfx.click()};
 $('help').onclick=()=>{ac();if(LV)hint()};
-window.__rail={loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs}};
+
+/* ---------- make your own levels ---------- */
+// Levels made here are kept on this device. Sharing puts the level (no names) into a link;
+// whoever opens the link plays it with the names on their own device.
+const LEVELS_KEY='railway-beta-levels';
+let mine=[];
+try{const a=JSON.parse(localStorage.getItem(LEVELS_KEY));if(Array.isArray(a))mine=a.filter(r=>r&&typeof r.code==='string'&&typeof r.id==='string')}catch(e){}
+function saveMine(){try{localStorage.setItem(LEVELS_KEY,JSON.stringify(mine))}catch(e){toast('This device is full, so the level could not be saved')}}
+const newId=()=>String(Date.now())+String(Math.floor(Math.random()*1e6));   // digits only, so word swaps can never touch it
+const TITLE_A=['Sunny','Windy','Muddy','Happy','Busy','Sleepy','Rainbow','Twisty','Bumpy','Giggly','Golden','Starry','Puffing','Merry','Speedy','Wiggly'];
+const TITLE_X=['Snowy','Frosty','Jolly','Twinkly','Merry','Sparkly','Cosy','Icy'];
+const TITLE_B=['Hill','Valley','Meadow','Junction','Loop','Farm','Woods','Lake','Village','Bridge','Park','Garden','Harbour','Corner','Lane'];
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+const randomTitle=()=>pickOne(SK.santa?TITLE_X:TITLE_A)+' '+pickOne(TITLE_B);
+const cleanTitle=s=>String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,30);
+// names for the trains: your own name first, then your friends, then the built-in names
+function madeDescs(M){
+ const ro=roster(),me=cleanName(names.me)||null,pick=[];
+ const order=ro.filter(x=>x!==me);if(me&&ro.includes(me))order.unshift(me);
+ const all=order.concat(DEFAULT_NAMES.filter(x=>!ro.includes(x)));
+ for(const nm of all)if(pick.length<M.trains.length&&!pick.includes(nm))pick.push(nm);
+ const T=M.trains.map((t,i)=>{const nm=pick[i]||'Train';return Object.assign({},PALETTE[t.col]||PALETTE[0],{name:nm,title:nm+"'s train",badge:nm,say:nm})});
+ T.forEach(t=>{let k=1;while(k<3&&T.some(o=>o!==t&&o.name.slice(0,k).toUpperCase()===t.name.slice(0,k).toUpperCase()))k++;t.st={t:t.name[0].toUpperCase()+t.name.slice(1,k).toLowerCase()}});
+ return T;
+}
+const MK={on:false,M:null,id:null,tool:'train',sel:0,undo:[],stroke:null,marks:[],obNext:0,advice:null,lastSol:null};
+const mkMax=()=>MK.M&&MK.M.kid?3:MADE_MAX_TRAINS;
+const TOOLS=[
+ {id:'train',kid:1,label:()=>cap(SK.word),hint:'Tap a square to put a train shed. Tap a shed to turn it.'},
+ {id:'station',kid:1,label:()=>W('Station'),hint:'Tap where the station goes'},
+ {id:'track',kid:1,label:()=>SK.road?'Road':SK.word==='boat'?'Canal':'Track',hint:'Draw track with your finger. Tap a piece to rub it out.',
+  big:'Draw track. Draw across a straight for a crossing, or off a track for points. Tap points to flip them.'},
+ {id:'nature',kid:1,label:()=>'Trees',hint:'Tap to put trees and animals. Tap one to change it.'},
+ {id:'gem',kid:1,label:()=>'Gems',hint:'Tap to put gems on the way'},
+ {id:'hide',label:()=>'Hide',hint:'Tap track the player must draw for themselves'},
+ {id:'spin',label:()=>'Spinner',hint:'Tap track to make it spin. Tap a spinner to turn it.'},
+ {id:'double',label:()=>'Double',hint:'Tap for a double curve. Tap it again to turn it.'},
+ {id:'light',label:()=>'Light',hint:'Tap bolted track for a traffic light'},
+ {id:'portal',label:()=>'Portal',hint:'Tap two squares for a pair of portals. Tap one to turn it.'},
+ {id:'tunnel',label:()=>'Tunnel',hint:'Tap bolted track to put it under a hill'},
+ {id:'pirate',label:()=>SK.road?'Monster':SK.baddie?'Scrooge':'Pirates',hint:'Draw a loop of pirate track. Tap it to choose where the pirates start.'},
+ {id:'rubber',kid:1,label:()=>'Rubber',hint:'Tap or drag to rub things out'}
+];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const mkTools=()=>TOOLS.filter(t=>t.kid||!MK.M.kid);
+const SK0=()=>SK;   // (the skin can change between visits)
+// ---- tool buttons, drawn with the game's own pictures ----
+function withCanvas(cvs,S,fn){
+ const r=Math.min(window.devicePixelRatio||1,2.5),g=cvs.getContext('2d');cvs.width=Math.round(S*r);cvs.height=Math.round(S*r);
+ const keep={ctx,cs,LV,runs};ctx=g;cs=S;runs=[];
+ try{g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,S,S);fn()}catch(e){}
+ ctx=keep.ctx;cs=keep.cs;LV=keep.LV;runs=keep.runs;
+}
+function toolIcon(id,cvs){
+ const M=MK.M,sel=M&&M.trains[MK.sel],col=sel?sel.col:TRAIN_COLS.find(x=>!M||!M.trains.some(t=>t.col===x));
+ const fr=Object.assign({},PALETTE[col===undefined?0:col],{name:'A',st:{t:'A'}});
+ withCanvas(cvs,40,()=>{
+  LV={size:1,kind:'puzzle',cells:[],trains:[{friend:fr}],tunnels:[],pirates:[]};
+  const c={x:0,y:0,deco:.7,conns:[],t:'empty'};LV.cells=[c];
+  switch(id){
+   case 'train':Object.assign(c,{t:'depot',train:0,dir:1});SK.depot(c);break;
+   case 'station':Object.assign(c,{t:'station',train:0,lab:{t:'A'}});SK.station(c);break;
+   case 'track':track(0,0,2,1,'fixed');break;
+   case 'nature':Object.assign(c,{t:'ob',ob:0});SK.obstacle(c);break;
+   case 'gem':cs=64;ctx.translate(-12,-14);drawGem(c);break;
+   case 'hide':ctx.globalAlpha=.45;track(0,0,3,1,null);ctx.globalAlpha=1;ctx.setLineDash([4,3]);ctx.strokeStyle='#17324d';ctx.lineWidth=2;rr(3,3,34,34,7);ctx.stroke();ctx.setLineDash([]);break;
+   case 'spin':Object.assign(c,{t:'rot',shape:'c',rot:1,conns:rotConns('c',1)});drawRot(c,0);break;
+   case 'double':Object.assign(c,{t:'rot',shape:'d',rot:0,conns:[0,1,2,3]});drawRot(c,0);break;
+   case 'light':Object.assign(c,{t:'fixed',conns:[3,1],signal:{red:true}});track(0,0,3,1,'fixed');drawSignal(c);break;
+   case 'portal':Object.assign(c,{t:'portal',pcol:0,open:3});track(0,0,3,-1,'fixed');drawPortals();break;
+   case 'tunnel':Object.assign(c,{t:'fixed',conns:[3,1]});LV.tunnels=[{cells:[{x:0,y:0}]}];track(0,0,3,1,'fixed');drawTunnels();break;
+   case 'pirate':track(0,0,3,1,'pirate');SK.vehicle({pirate:true,i:-1,cars:0,segs:[{x:0,y:0,entry:3,exit:1}],s:.55,shake:0,state:'run'});break;
+   case 'rubber':ctx.save();ctx.translate(20,20);ctx.rotate(-.6);ctx.fillStyle='#ff8fb1';rr(-13,-8,26,16,4);ctx.fill();ctx.fillStyle='#4f7cff';rr(4,-8,9,16,3);ctx.fill();ctx.restore();break;
+  }
+ });
+}
+function mkToolbar(){
+ $('tools').innerHTML=mkTools().map(t=>`<button class="tool${t.id===MK.tool?' on':''}" data-tool="${t.id}"><canvas></canvas><span>${esc(t.label())}</span></button>`).join('');
+ $('tools').querySelectorAll('.tool').forEach(b=>toolIcon(b.dataset.tool,b.querySelector('canvas')));
+ $('mkcheck').style.display=MK.M.kid?'none':'';
+}
+function mkSetTool(id,quiet){
+ MK.tool=id;
+ $('tools').querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===id));
+ const b=$('tools').querySelector(`[data-tool="${id}"]`);if(b&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+ const st=$('tools').querySelector('[data-tool="station"] canvas');if(st)toolIcon('station',st);
+ mkHeader();
+ if(!quiet&&MK.M.kid){const t=TOOLS.find(q=>q.id===id);speak(id==='train'?W('Train shed'):id==='station'?W('Station'):t.label())}
+}
+function mkHeader(){
+ if(!MK.on)return;
+ const t=TOOLS.find(q=>q.id===MK.tool);let h=(!MK.M.kid&&t.big)||t.hint;
+ if(MK.tool==='station'&&MK.M.trains[MK.sel]){const f=LV&&LV.trains[MK.sel];if(f)h=`Tap where ${f.friend.name}'s station goes`}
+ $('lvl').textContent=MK.M.title||'My level';$('task').textContent=W(h);
+}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;ac();sfx.click();mkSetTool(b.dataset.tool)});
+// ---- the board while making ----
+function syncPirates(M){
+ const pl=pirLoops(M),used=new Set();
+ M.pir=M.pir.filter(p=>{const id=pl.loopOf[p.start];if(id<0||pl.bad.includes(p.start)||used.has(id))return false;used.add(id);return true});
+ pl.loops.forEach((L,id)=>{if(!used.has(id)&&!L.some(k=>pl.bad.includes(k)))M.pir.push({start:L[0],rev:false,cars:1})});
+}
+function mkView(){
+ const M=MK.M;syncPirates(M);
+ LV=madeToLV(M,madeDescs(M),false);LV.editing=true;LV.made={id:MK.id};
+ applySanta();applyRoad();mode='edit';runs=[];
+}
+function mkRefresh(changed){if(changed){MK.marks=[];MK.advice=null;MK.lastSol=null;mkAutosave()}mkView();mkHeader()}
+let mkSaveT=0;
+function mkAutosave(){clearTimeout(mkSaveT);mkSaveT=setTimeout(mkSaveNow,400)}
+function mkSaveNow(){
+ clearTimeout(mkSaveT);const M=MK.M;if(!M)return;
+ const blank=!M.trains.length&&M.cells.every(c=>c.t==='empty'&&!c.gem);
+ let r=mine.find(q=>q.id===MK.id);
+ if(blank){if(r){mine=mine.filter(q=>q!==r);saveMine()}return}
+ if(!r){r={id:MK.id,mine:true};mine.push(r)}
+ r.code=encodeMade(M);r.title=M.title;r.kid=M.kid;r.t=Date.now();r.mine=true;saveMine();
+}
+function openMaker(M,id){
+ closeModal();$('title').classList.remove('on');
+ MK.on=true;MK.M=M;MK.id=id||newId();MK.undo=[];MK.stroke=null;MK.marks=[];MK.advice=null;MK.sel=0;
+ MK.tool=M.trains.length?'track':'train';
+ document.body.classList.add('making');$('edb').style.display='none';
+ mkView();mkToolbar();mkSetTool(MK.tool,true);resize();
+ if(!M.trains.length)toast(W('Tap a square to put a train shed'));
+}
+function mkClose(){if(!MK.on)return;mkSaveNow();MK.on=false;document.body.classList.remove('making');resize()}
+function mkNew(kid){const M=newMade(kid?6:7,kid);M.title=randomTitle();openMaker(M,newId())}
+// ---- drawing and tapping ----
+const mkCell=c=>MK.M.cells[c.y*MK.M.size+c.x];
+function mkPush(before){MK.undo.push(before);if(MK.undo.length>60)MK.undo.shift()}
+function mkDown(e){
+ ac();const c=evCell(e,false);if(!c)return;
+ dragId=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ MK.stroke={start:{x:c.x,y:c.y},last:{x:c.x,y:c.y},moved:false,before:JSON.stringify(MK.M),orig:new Map(),used:new Map(),paint:undefined};
+}
+function mkMove(e){
+ const S=MK.stroke;if(e.pointerId!==dragId||!S)return;
+ const c=evCell(e,true);if(!c||(c.x===S.last.x&&c.y===S.last.y))return;
+ const draw=MK.tool==='track'||MK.tool==='pirate',paint=['nature','gem','rubber','hide','tunnel'].includes(MK.tool);
+ if(!draw&&!paint)return;
+ if(!S.moved&&paint)mkPaint(S.start,false);
+ let cur=S.last,g=0;
+ while((cur.x!==c.x||cur.y!==c.y)&&g++<20){
+  const dx=c.x-cur.x,dy=c.y-cur.y,hz=Math.abs(dx)>=Math.abs(dy),nc={x:cur.x+(hz?Math.sign(dx):0),y:cur.y+(hz?0:Math.sign(dy))};
+  if(draw)mkLink(cur,nc);else mkPaint(nc,false);cur=nc;
+ }
+ S.last=cur;S.moved=true;mkView();
+}
+function mkUp(e){
+ const S=MK.stroke;if(e.pointerId!==dragId)return;dragId=null;MK.stroke=null;if(!S)return;
+ if(!S.moved)mkTap(S.start);
+ if(MK.tool==='track'&&S.moved)sfx.click();
+ if(JSON.stringify(MK.M)!==S.before){mkPush(S.before);mkRefresh(true)}else mkView();
+}
+const straight=a=>a.length===2&&a[0]===opp(a[1]);
+function mkCanTake(k,side){
+ const S=MK.stroke,o=S.orig.has(k)?S.orig.get(k):MK.M.cells[k],pir=MK.tool==='pirate',first=S.start.y*MK.M.size+S.start.x===k;
+ switch(o.t){
+  case 'empty':return true;
+  case 'fixed':return !pir||(straight(o.conns)&&!o.conns.includes(side));
+  case 'ploop':return pir||(straight(o.conns)&&!o.conns.includes(side));
+  case 'depot':return !pir&&(side===o.dir||first||!doorJoined(k,o));
+  case 'portal':return !pir&&(side===o.open||first);
+  case 'station':case 'rot':return !pir;
+  case 'switch':return !pir&&(side===o.trunk||o.br.includes(side));
+  case 'cross':return pir?!!(o.pl&&o.pl.includes(side)):!(o.pl&&o.pl.includes(side));
+ }
+ return false;
+}
+// is there track joined up to a shed's door already?
+function doorJoined(k,o){const n=MK.M.size,x=k%n,y=(k-x)/n,nx=x+DX[o.dir],ny=y+DY[o.dir];if(nx<0||ny<0||nx>=n||ny>=n)return false;
+ const q=MK.M.cells[ny*n+nx];return (q.t==='fixed'&&q.conns.includes(opp(o.dir)))||q.t==='rot'||q.t==='switch'||q.t==='cross'}
+function mkLink(A,B){
+ const n=MK.M.size;if(B.x<0||B.y<0||B.x>=n||B.y>=n)return;const d=dirBetween(A,B);if(d<0)return;
+ const kA=A.y*n+A.x,kB=B.y*n+B.x;
+ if(!mkCanTake(kA,d)||!mkCanTake(kB,opp(d)))return;
+ mkUse(kA,d);mkUse(kB,opp(d));
+}
+function mkUse(k,side){
+ const S=MK.stroke,M=MK.M;
+ if(!S.orig.has(k))S.orig.set(k,JSON.parse(JSON.stringify(M.cells[k])));
+ const u=S.used.get(k)||[],i=u.indexOf(side);if(i>=0)u.splice(i,1);u.push(side);while(u.length>2)u.shift();S.used.set(k,u);
+ M.cells[k]=mkCombine(S.orig.get(k),u,k);
+}
+// what a square becomes when a stroke of track goes through it
+function mkCombine(o,U,k){
+ const pir=MK.tool==='pirate',kid=MK.M.kid,last=U[U.length-1];
+ const plain=c=>Object.assign({},c,{hide:false,sig:false,tun:false});
+ switch(o.t){
+  case 'depot':return U.includes(o.dir)?o:Object.assign({},o,{dir:last});
+  case 'portal':return U.includes(o.open)?o:Object.assign({},o,{open:last});
+  case 'empty':return pir?{t:'ploop',conns:U.slice(),gem:false}:{t:'fixed',conns:U.slice(),gem:!!o.gem};
+  case 'fixed':{const P=o.conns;
+   if(pir)return straight(P)&&straight(U)&&!U.some(d=>P.includes(d))?{t:'cross',conns:[0,1,2,3],pl:U.slice(),gem:false}:o;
+   if(U.every(d=>P.includes(d)))return o;
+   const all=P.concat(U.filter(d=>!P.includes(d)));
+   if(all.length<=2)return plain(Object.assign({},o,{conns:all}));
+   if(all.length===4&&straight(P)&&straight(U))return {t:'cross',conns:[0,1,2,3],gem:false};
+   if(all.length===3&&!kid&&P.length===2){   // points: the side both ways share is where the train comes in
+    const common=U.length===2?U.filter(d=>P.includes(d)):[],trunk=common.length===1?common[0]:P[0],br=all.filter(d=>d!==trunk);
+    return {t:'switch',trunk,br:[br[0],br[1]],sel:0,gem:false};
+   }
+   const keep=U.length===2?U.slice():[P[P.length-1],U[0]];
+   mkUnlink(k,P.filter(d=>!keep.includes(d)));
+   return plain(Object.assign({},o,{conns:keep}));
+  }
+  case 'ploop':{const P=o.conns;
+   if(!pir)return straight(P)&&straight(U)&&!U.some(d=>P.includes(d))?{t:'cross',conns:[0,1,2,3],pl:P.slice(),gem:false}:o;
+   if(U.every(d=>P.includes(d)))return o;
+   const all=P.concat(U.filter(d=>!P.includes(d)));if(all.length<=2)return {t:'ploop',conns:all,gem:false};
+   const keep=U.length===2?U.slice():[P[P.length-1],U[0]];mkUnlink(k,P.filter(d=>!keep.includes(d)));return {t:'ploop',conns:keep,gem:false};
+  }
+ }
+ return o;
+}
+// take away the half of a neighbour's track that pointed at a square
+function mkUnlink(k,sides){
+ const M=MK.M,n=M.size,x=k%n,y=(k-x)/n;
+ for(const d of sides){const nx=x+DX[d],ny=y+DY[d];if(nx<0||ny<0||nx>=n||ny>=n)continue;const q=M.cells[ny*n+nx];
+  if((q.t==='fixed'||q.t==='ploop')&&q.conns.includes(opp(d))){q.conns=q.conns.filter(s=>s!==opp(d));if(!q.conns.length)M.cells[ny*n+nx]={t:'empty',conns:[],gem:!!q.gem};else Object.assign(q,{hide:false,sig:false,tun:false})}}
+}
+function mkClear(k,keepGem){
+ const M=MK.M,e=M.cells[k];
+ if(e.t==='fixed'||e.t==='ploop')mkUnlink(k,e.conns);
+ if(e.t==='cross'&&e.pl)mkUnlink(k,e.pl);
+ M.cells[k]={t:'empty',conns:[],gem:keepGem?!!e.gem:false};
+}
+function mkRemoveTrain(i){
+ const M=MK.M;
+ M.cells.forEach((c,k)=>{if((c.t==='depot'||c.t==='station')&&c.train===i)M.cells[k]={t:'empty',conns:[],gem:false};else if((c.t==='depot'||c.t==='station')&&c.train>i)c.train--});
+ M.trains.splice(i,1);if(MK.sel>=M.trains.length)MK.sel=Math.max(0,M.trains.length-1);
+}
+const inBoard=(x,y)=>x>=0&&y>=0&&x<MK.M.size&&y<MK.M.size;
+function doorDirs(x,y){return [0,1,2,3].filter(d=>inBoard(x+DX[d],y+DY[d]))}
+function bestDoor(x,y){
+ const n=MK.M.size,m=(n-1)/2,ds=doorDirs(x,y);
+ const sc=d=>{const nx=x+DX[d],ny=y+DY[d],c=MK.M.cells[ny*n+nx];return (c.t==='empty'?0:5)+Math.abs(nx-m)+Math.abs(ny-m)};
+ return ds.sort((a,b)=>sc(a)-sc(b))[0];
+}
+function turnDoor(e,x,y){const ds=doorDirs(x,y);e.dir=ds[(ds.indexOf(e.dir)+1)%ds.length];sfx.turn()}
+function mkTap(p){
+ const M=MK.M,n=M.size,k=p.y*n+p.x,e=M.cells[k],t=MK.tool,say=i=>{const f=LV.trains[i];if(f)speak(f.friend.say)};
+ if(t!=='rubber'&&t!=='train'&&t!=='track'&&(e.t==='depot'||e.t==='station')){MK.sel=e.train;say(e.train);mkSetTool(t,true);return}
+ switch(t){
+  case 'train':
+   if(e.t==='depot'){MK.sel=e.train;turnDoor(e,p.x,p.y);return}
+   if(e.t==='station'){MK.sel=e.train;say(e.train);return}
+   if(e.t!=='empty'){toast('Put the shed on an empty square');sfx.nope();return}
+   if(M.trains.length>=mkMax()){toast(`That's all the trains there's room for`);sfx.nope();return}
+   {const col=TRAIN_COLS.find(x=>!M.trains.some(q=>q.col===x));M.trains.push({col,cars:1});const i=M.trains.length-1;
+    M.cells[k]={t:'depot',train:i,dir:bestDoor(p.x,p.y),conns:[],gem:false};MK.sel=i;sfx.whistle();
+    mkView();mkSetTool('station',true);toast(`Now tap where ${LV.trains[i].friend.name}'s station goes`);say(i)}
+   return;
+  case 'station':{
+   if(!M.trains.length){toast(W('Put a train shed on the board first'));sfx.nope();mkSetTool('train',true);return}
+   if(MK.sel>=M.trains.length)MK.sel=M.trains.length-1;
+   if(e.t!=='empty'&&!(M.kid&&(e.t==='fixed'||e.t==='ob'))){toast('Put the station on an empty square');sfx.nope();return}
+   const had=M.cells.findIndex(q=>q.t==='station'&&q.train===MK.sel);
+   if(had>=0)M.cells[had]={t:'empty',conns:[],gem:false};
+   if(e.t==='fixed')mkClear(k,false);
+   M.cells[k]={t:'station',train:MK.sel,conns:[],gem:false};sfx.arrive();
+   if(had<0){const nxt=M.trains.findIndex((_,i)=>!M.cells.some(q=>q.t==='station'&&q.train===i));
+    if(nxt>=0){MK.sel=nxt;mkView();mkHeader()}else{mkView();mkSetTool('track',true);toast(W('Now draw the track from the shed to the station'))}}
+   return}
+  case 'track':
+   if(e.t==='depot'){MK.sel=e.train;turnDoor(e,p.x,p.y);return}
+   if(e.t==='station'){MK.sel=e.train;say(e.train);return}
+   if(e.t==='fixed'){mkClear(k,true);sfx.click();return}
+   if(e.t==='switch'){e.sel^=1;sfx.points();return}
+   if(e.t==='cross'){mkClear(k,false);sfx.click();return}
+   if(e.t==='rot'){e.rot=e.shape==='d'?e.rot^1:(e.rot+1)%4;sfx.turn();return}
+   if(e.t==='portal'){const ds=doorDirs(p.x,p.y);e.open=ds[(ds.indexOf(e.open)+1)%ds.length];sfx.turn();return}
+   return;
+  case 'spin':
+   if(e.t==='fixed'&&e.conns.length===2){const sh=straight(e.conns)?'s':'c';let rs=0;for(let q=0;q<4;q++)if(sameSet(rotConns(sh,q),e.conns)){rs=q;break}
+    M.cells[k]={t:'rot',shape:sh,rotSol:rs,rot:(rs+1)%4,gem:!!e.gem};sfx.turn();return}
+   if(e.t==='rot'){e.rot=e.shape==='d'?e.rot^1:(e.rot+1)%4;sfx.turn();return}
+   if(e.t==='empty'){M.cells[k]={t:'rot',shape:'s',rot:0,gem:!!e.gem};sfx.turn();return}
+   toast('Spinners go on track or empty squares');sfx.nope();return;
+  case 'double':
+   if(e.t==='rot'&&e.shape==='d'){e.rot^=1;sfx.turn();return}
+   if(e.t==='empty'||e.t==='fixed'||e.t==='rot'){if(e.t==='fixed')mkUnlink(k,[]);M.cells[k]={t:'rot',shape:'d',rot:0,gem:!!e.gem};sfx.turn();return}
+   toast('Double curves go on track or empty squares');sfx.nope();return;
+  case 'light':
+   if(e.t==='fixed'&&e.conns.length===2){e.sig=!e.sig;e.hide=false;e.tun=false;if(e.sig)e.gem=false;sfx.light(!!e.sig);return}
+   toast(W('Traffic lights go on bolted track'));sfx.nope();return;
+  case 'portal':{
+   if(e.t==='portal'){const ds=doorDirs(p.x,p.y);e.open=ds[(ds.indexOf(e.open)+1)%ds.length];sfx.turn();return}
+   if(e.t!=='empty'){toast('Put portals on empty squares');sfx.nope();return}
+   const cnt=[0,0,0,0];M.cells.forEach(c=>{if(c.t==='portal')cnt[c.pcol]++});
+   let col=cnt.findIndex(x=>x===1);if(col<0)col=cnt.findIndex(x=>x===0);
+   if(col<0){toast('That is all the portals there is room for');sfx.nope();return}
+   // open towards track that points here, or else towards the middle
+   let open=bestDoor(p.x,p.y);for(const d of doorDirs(p.x,p.y)){const q=M.cells[(p.y+DY[d])*n+p.x+DX[d]];if(q.t==='fixed'&&q.conns.includes(opp(d))){open=d;break}}
+   M.cells[k]={t:'portal',pcol:col,open,conns:[],gem:false};sfx.warp();
+   if(cnt[col]===0)toast('Now tap where its twin goes');return}
+  case 'pirate':{
+   const ps=pirSides(e);if(!ps)return;
+   const P=M.pir.find(q=>q.start===k);if(P){P.rev=!P.rev;sfx.turn();return}
+   const pl=pirLoops(M),id=pl.loopOf[k];if(id<0){toast('The pirate track must go all the way round');sfx.nope();return}
+   const Q=M.pir.find(q=>pl.loopOf[q.start]===id);if(Q)Q.start=k;else M.pir.push({start:k,rev:false,cars:1});sfx.whistle();return}
+  default:mkPaint(p,true);
+ }
+}
+// tools that can be dragged over several squares
+function mkPaint(p,tap){
+ const M=MK.M,n=M.size,k=p.y*n+p.x,e=M.cells[k],t=MK.tool,S=MK.stroke;
+ const first=S&&S.paint===undefined;
+ switch(t){
+  case 'nature':
+   if(e.t==='ob'){if(tap){e.ob=(e.ob+1)%5;MK.obNext=(e.ob+1)%5;sfx.click()}return}
+   if(e.t==='empty'||(M.kid&&(e.t==='fixed'||e.t==='ploop'))){if(e.t!=='empty')mkClear(k,false);if(first&&S)S.paint=MK.obNext;
+    M.cells[k]={t:'ob',ob:S&&S.paint!==undefined?S.paint:MK.obNext,conns:[],gem:false};if(tap)MK.obNext=(MK.obNext+1)%5;sfx.click()}
+   return;
+  case 'gem':{
+   const ok=e.t==='empty'||e.t==='rot'||(e.t==='fixed'&&!e.sig&&!e.tun);
+   if(!ok){if(tap){toast('Gems go on track or empty squares');sfx.nope()}return}
+   if(first&&S)S.paint=!e.gem;const v=S?S.paint:!e.gem;if(e.gem!==v){e.gem=v;if(v)sfx.gem();else sfx.click()}return}
+  case 'rubber':
+   if(e.t==='depot'){mkRemoveTrain(e.train);sfx.click();return}
+   if(e.t==='empty'&&!e.gem)return;
+   mkClear(k,false);sfx.click();return;
+  case 'hide':
+   if(e.t!=='fixed'||e.conns.length!==2){if(tap){toast('Hide works on bolted track');sfx.nope()}return}
+   if(first&&S)S.paint=!e.hide;{const v=S?S.paint:!e.hide;e.hide=v;if(v){e.sig=false;e.tun=false}}sfx.click();return;
+  case 'tunnel':
+   if(!((e.t==='fixed'&&e.conns.length===2)||e.t==='switch')){if(tap){toast('Tunnels go over bolted track');sfx.nope()}return}
+   if(first&&S)S.paint=!e.tun;{const v=S?S.paint:!e.tun;e.tun=v;if(v){e.hide=false;e.sig=false;e.gem=false}}sfx.click();return;
+ }
+}
+// ---- marks on the board: squares the checker wants you to look at ----
+function mkOverlay(){
+ if(!LV.editing)return;
+ for(const m of MK.marks){const a=.55+.4*Math.sin(tNow*7);ctx.strokeStyle=m.col==='g'?`rgba(47,179,74,${a})`:`rgba(229,57,53,${a})`;ctx.lineWidth=cs*.08;rr(m.x*cs+cs*.05,m.y*cs+cs*.05,cs*.9,cs*.9,cs*.16);ctx.stroke()}
+ if(MK.tool==='station'||MK.tool==='train'){const i=MK.sel,d=LV.cells.find(c=>c.t==='depot'&&c.train===i);
+  if(d){ctx.strokeStyle=`rgba(255,210,63,${.6+.3*Math.sin(tNow*5)})`;ctx.lineWidth=cs*.06;rr(d.x*cs+cs*.03,d.y*cs+cs*.03,cs*.94,cs*.94,cs*.18);ctx.stroke()}}
+ if(MK.stroke&&MK.stroke.moved){const c=MK.stroke.last;ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(c.x*cs,c.y*cs,cs,cs)}
+ if(MK.tool==='pirate')for(const p of MK.M.pir){const n=MK.M.size,x=p.start%n,y=(p.start-x)/n;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.setLineDash([cs*.1,cs*.07]);ctx.lineWidth=cs*.05;rr(x*cs+cs*.06,y*cs+cs*.06,cs*.88,cs*.88,cs*.16);ctx.stroke();ctx.setLineDash([])}
+}
+// ---- checking ----
+const tName2=i=>LV&&LV.trains[i]?LV.trains[i].friend.name:'The train';
+function mkAdviceText(A,V){
+ const nm=i=>i===-1?(SK.road?'the monster truck':SK.baddie?"Scrooge's train":'the pirate train'):V.trains[i]?V.trains[i].friend.name:'A train';
+ const cellAtV=(x,y)=>V.cells[y*V.size+x];
+ switch(A.kind){
+  case 'notrains':return {msg:W('Put a train shed on the board first!')};
+  case 'nostation':return {msg:W(`${nm(A.train)} needs a station. Tap the station button, then a square.`)};
+  case 'cutoff':return {msg:W(`${nm(A.train)} can't reach the station from the shed. Try moving the station.`)};
+  case 'tangle':return {msg:W('The trains get in each other\'s way. Try moving a station.')};
+  case 'unsure':return {msg:'This level is too tricky for me to check. You can still play it.'};
+  case 'bump':return {msg:W(A.b===-1?`${cap(nm(A.a))} bumps into ${nm(-1)} here.`:`${nm(A.a)} and ${nm(A.b)} bump into each other here.`)+(A.light?W(' A traffic light would let one of them wait.'):W(' Try moving a station.')),fix:!!A.light};
+  case 'fixes':{const f=A.fixes[0],who=nm(f.train);let msg;
+   if(f.kind==='door')msg=`Turn ${who}'s shed so its door faces the way to go.`;
+   else if(f.kind==='ob'){const c=cellAtV(f.x,f.y);msg=`${cap(SK.obn[c.ob]||'Something')} is in ${who}'s way.`}
+   else if(f.kind==='extend')msg=`${who}'s track stops here.`;
+   else if(f.kind==='cross')msg=`${who}'s track needs to cross another track here.`;
+   else msg=`This bit of track sends ${who} the wrong way.`;
+   if(A.fixes.length>1)msg+=` ${A.fixes.length-1===1?'And one more thing':'And '+(A.fixes.length-1)+' more things'} to change.`;
+   return {msg:W(msg),fix:true}}
+ }
+ return {msg:'Something is not quite right yet.'};
+}
+function mkMarks(A,V){
+ const m=[],t=i=>V.trains[i];
+ if(A.kind==='nostation'||A.kind==='cutoff'){const T=t(A.train);if(T&&T.depot)m.push({x:T.depot.x,y:T.depot.y});if(T&&T.station)m.push({x:T.station.x,y:T.station.y})}
+ if(A.kind==='bump'){m.push({x:A.x,y:A.y});if(A.light)m.push({x:A.light.x,y:A.light.y,col:'g'})}
+ if(A.kind==='fixes')A.fixes.forEach(f=>m.push({x:f.x,y:f.y}));
+ return m;
+}
+function mkProblemAdvice(p){
+ if(p.kind==='portal')return {kind:'portal',cells:p.cells,msg:'Each portal needs a twin of the same colour.'};
+ if(p.kind==='pirloop')return {kind:'pirloop',cells:p.cells,msg:W('The pirate track must go all the way round in a loop.')};
+ return null;
+}
+function mkCheck(kidFlow){
+ const M=MK.M,probs=madeProblems(M);
+ if(probs.length){
+  const p=probs[0];let A,msg;
+  if(p.kind==='portal'||p.kind==='pirloop'){A=mkProblemAdvice(p);msg=A.msg;const n=M.size;MK.marks=p.cells.map(k=>({x:k%n,y:(k-k%n)/n}))}
+  else{A=p;msg=mkAdviceText(p,LV).msg;MK.marks=mkMarks(p,LV);if(p.kind==='nostation'){MK.sel=p.train;mkSetTool('station',true)}if(p.kind==='notrains')mkSetTool('train',true)}
+  MK.advice=null;if(M.kid)speak(msg);
+  return showModal(`<h2>Not yet!</h2><p>${esc(msg)}</p><div class="row"><button class="pill" data-a="close">OK</button></div>`);
+ }
+ toast('Checking...');
+ setTimeout(()=>{
+  const V=madeToLV(M,madeDescs(M),true);applySantaTo(V);
+  const R=solveLevel(V,{budget:M.kid?800000:1500000});
+  if(R.ok){MK.lastSol=R;MK.marks=[];
+   if(kidFlow)return mkTricky(R,V);
+   return showModal(`<h2>Yes!</h2><p>Every ${W('train')} can get home. This level can be solved.</p><div class="row"><button class="pill alt" data-a="close">OK</button><button class="pill" data-a="mkgo">Play it</button></div>`)}
+  const A=adviseLevel(V,R),T=mkAdviceText(A,V);
+  MK.advice=A;MK.marks=mkMarks(A,V);
+  if(A.kind==='nostation'){MK.sel=A.train;mkSetTool('station',true)}
+  if(M.kid)speak(T.msg);
+  const unsure=A.kind==='unsure';
+  showModal(`<h2>${unsure?'Hmm':'Not yet!'}</h2><p>${esc(T.msg)}</p><div class="row">${T.fix?`<button class="pill alt" data-a="close">I'll do it</button><button class="pill" data-a="mkfix">Fix it for me</button>`:`<button class="pill${unsure?' alt':''}" data-a="close">OK</button>`}${unsure||(!M.kid&&!T.fix)?'<button class="pill" data-a="mkgo">Play anyway</button>':''}</div>`);
+ },40);
+}
+function applySantaTo(V){const keep=LV;LV=V;applySanta();applyRoad();LV=keep}
+function mkFix(){
+ const A=MK.advice,M=MK.M,n=M.size;if(!A)return;
+ mkPush(JSON.stringify(M));
+ if(A.kind==='fixes')for(const f of A.fixes){const k=f.y*n+f.x,e=M.cells[k];
+  if(f.kind==='door'&&e.t==='depot')e.dir=f.dir;
+  else if(f.kind==='ob')M.cells[k]={t:'empty',conns:[],gem:false};
+  else if(f.kind==='track')M.cells[k]={t:'empty',conns:[],gem:!!e.gem};
+  else if(f.kind==='extend')M.cells[k]=Object.assign({},e,{conns:f.conns.slice()});
+  else if(f.kind==='cross')M.cells[k]=f.pl?{t:'cross',conns:[0,1,2,3],pl:f.pl.slice(),gem:false}:{t:'cross',conns:[0,1,2,3],gem:false}}
+ if(A.kind==='bump'&&A.light){const k=A.light.y*n+A.light.x;M.cells[k]={t:'fixed',conns:A.light.conns.slice(),sig:true,gem:false}}
+ mkRefresh(true);sfx.gem();
+ mkCheck(M.kid);
+}
+// children: how should it play?
+function mkTricky(R,V){
+ const n=V.size,gaps=R.routes.some(rt=>rt&&rt.some(s=>V.cells[s.y*n+s.x].t==='empty'));
+ MK.gaps=gaps;
+ speak('How do you want to play?');
+ showModal(`<h2>Ready!</h2><p>How do you want to play?</p><div class="row" style="flex-direction:column;align-items:center">
+  <button class="pill" data-a="tr0" style="min-width:240px">\u{1F682} Just GO!</button>
+  <button class="pill blue" data-a="tr1" style="min-width:240px">\u{1F9E9} Puzzle</button>
+  <button class="pill alt" data-a="tr2" style="min-width:240px">\u{2B50} Tricky puzzle</button></div>`);
+}
+function mkFinishTrack(){   // put the missing bits of track in, so the level is ready to go
+ const R=MK.lastSol,M=MK.M,n=M.size;if(!R)return;mkPush(JSON.stringify(M));
+ for(const rt of R.routes)for(const s of rt||[]){const k=s.y*n+s.x,e=M.cells[k];if(e.t==='empty'&&s.entry<4&&s.exit<4)M.cells[k]={t:'fixed',conns:[s.entry,s.exit],gem:!!e.gem}}
+ mkRefresh(true);
+}
+// ---- playing a made level ----
+function madeTask(V){
+ const ns=V.trains.map(t=>t.friend.name);
+ let t=ns.length===1?`Get ${V.trains[0].friend.title} home!`:`Get ${listNames(ns)} home!`;
+ if(V.pirates.length)t+=' Watch out for pirates!';if(V.mustGems)t+=' Collect every gem.';
+ return W(t);
+}
+function playMade(M,o){
+ o=o||{};
+ const V=madeToLV(M,madeDescs(M),true);applySantaTo(V);
+ let R=o.sol||null;
+ if(!R&&M.kid&&M.tricky)R=solveLevel(V,{budget:800000});
+ if(R&&R.ok){applySolution(V,R);if(M.kid&&M.tricky)kidify(V,R,M.tricky,strHash(encodeMade(M)))}
+ V.made={id:o.id||null,title:M.title,fromEd:!!o.fromEd,M:cloneMade(M),solved:R?R.ok:undefined};
+ if(MK.on){mkSaveNow();MK.on=false;document.body.classList.remove('making')}
+ closeModal();$('title').classList.remove('on');
+ LV=V;applySanta();applyRoad();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ $('lvl').textContent=M.title||'My level';$('task').textContent=madeTask(LV);
+ $('help').classList.remove('glow');$('edb').style.display='';
+ setGo();resize();
+}
+function replayMade(){const m=LV.made;playMade(m.M,{id:m.id,fromEd:m.fromEd})}
+function editThis(){
+ const m=LV&&LV.made;if(!m)return;
+ if(m.fromEd&&MK.M){openMakerKeep();return}
+ const r=m.id&&mine.find(q=>q.id===m.id);
+ if(r&&r.mine)return openMaker(cloneMade(m.M),r.id);
+ const C=cloneMade(m.M);C.title=cleanTitle((C.title||'Level')+' (mine)');openMaker(C,newId());
+}
+function openMakerKeep(){   // back to the maker with its undo history
+ closeModal();$('title').classList.remove('on');MK.on=true;document.body.classList.add('making');$('edb').style.display='none';
+ mkView();mkToolbar();mkSetTool(MK.tool,true);resize();
+}
+// ---- My levels ----
+function recM(r){return decodeMade(r.code)}
+function drawThumb(cvs,M){
+ if(!M)return;const n=M.size,S=cvs.clientWidth||56,r=Math.min(window.devicePixelRatio||1,2),g=cvs.getContext('2d');
+ cvs.width=Math.round(S*r);cvs.height=Math.round(S*r);g.setTransform(r,0,0,r,0,0);
+ const c=S/n;g.fillStyle=SK.ground[0];g.fillRect(0,0,S,S);
+ M.cells.forEach((e,k)=>{const x=k%n,y=(k-x)/n,X=x*c,Y=y*c,mx=X+c/2,my=Y+c/2;
+  const dot=(col,rr2)=>{g.fillStyle=col;g.beginPath();g.arc(mx,my,c*rr2,0,7);g.fill()};
+  const arms=(sides,col)=>{g.strokeStyle=col;g.lineWidth=Math.max(1.5,c*.24);g.lineCap='round';for(const d of sides){g.beginPath();g.moveTo(mx,my);g.lineTo(mx+DX[d]*c/2,my+DY[d]*c/2);g.stroke()}};
+  if(e.t==='ob')dot('#2e7d32',.36);
+  else if(e.t==='depot'){const p=PALETTE[(M.trains[e.train]||{col:0}).col];g.fillStyle=p.d;g.fillRect(X+c*.12,Y+c*.12,c*.76,c*.76)}
+  else if(e.t==='station'){const p=PALETTE[(M.trains[e.train]||{col:0}).col];dot(p.c,.4);dot(p.l,.22)}
+  else if(e.t==='fixed')arms(e.conns,e.hide?'rgba(138,90,43,.4)':'#8a5a2b');
+  else if(e.t==='ploop')arms(e.conns,'#3d2817');
+  else if(e.t==='cross'){arms([0,1,2,3],'#8a5a2b');if(e.pl)arms(e.pl,'#3d2817')}
+  else if(e.t==='switch')arms([e.trunk,e.br[0],e.br[1]],'#b8860b');
+  else if(e.t==='rot')dot('#c98d4b',.34);
+  else if(e.t==='portal')dot(PCOL[e.pcol%PCOL.length].c,.34);
+  if(e.gem){g.fillStyle='#2a9df4';g.beginPath();g.moveTo(mx,my-c*.22);g.lineTo(mx+c*.18,my);g.lineTo(mx,my+c*.22);g.lineTo(mx-c*.18,my);g.fill()}
+ });
+}
+function showMine(){
+ const list=mine.slice().sort((a,b)=>(b.t||0)-(a.t||0));
+ const rows=list.map(r=>`<div class="ml" data-a="mlone" data-id="${r.id}"><canvas class="mth"></canvas><div class="mlt"><b></b><small>${r.mine?'Made here':'Sent to you'}${r.stars?' '+'\u2605'.repeat(r.stars):''}</small></div><button class="mlb go" data-a="mlplay" data-id="${r.id}" aria-label="Play">\u25B6</button></div>`).join('');
+ showModal(`<h2>Make your own</h2><div class="row"><button class="pill" data-a="mknewkid">\u{1F682} For children</button><button class="pill blue" data-a="mknewbig">For grown-ups</button></div>
+  ${rows?`<h3 class="sh">My levels</h3><div id="mlist">${rows}</div>`:'<p class="note" style="margin-top:14px">Levels you make, and levels people send you, will be kept here.</p>'}
+  <div class="row" style="margin-top:14px"><button class="pill alt sm" data-a="mlimport">Add from a link</button><button class="pill alt sm" data-a="close">Back</button></div>`);
+ $('mcard').querySelectorAll('.ml').forEach(el=>{const r=mine.find(q=>q.id===el.dataset.id);if(!r)return;el.querySelector('b').textContent=r.title||'My level';drawThumb(el.querySelector('canvas'),recM(r))});
+}
+function showMineOne(id){
+ const r=mine.find(q=>q.id===id);if(!r)return showMine();const M=recM(r);
+ showModal(`<h2 id="mlh"></h2><canvas class="mth big"></canvas><p class="note">${r.mine?'Made on this device':'Sent to you'}${M&&M.kid?', for children':''}</p>
+  <div class="row"><button class="pill" data-a="mlplay" data-id="${id}">Play</button><button class="pill blue" data-a="mledit" data-id="${id}">Change it</button></div>
+  <div class="row" style="margin-top:12px"><button class="pill alt sm" data-a="mlshare" data-id="${id}">Share</button><button class="pill alt sm" data-a="mldel" data-id="${id}">Delete</button><button class="pill alt sm" data-a="mine">Back</button></div>`);
+ $('mlh').textContent=r.title||'My level';drawThumb($('mcard').querySelector('canvas'),M);
+}
+// ---- sharing ----
+const shareURL=code=>location.href.split('#')[0].split('?')[0]+'#L='+code;
+function shareMade(M){
+ const url=shareURL(encodeMade(M)),title=M.title||'My level';
+ if(navigator.share){navigator.share({title:'My Railway: '+title,text:`Can you solve my level, ${title}?`,url}).catch(()=>{});return}
+ showModal(`<h2>Share this level</h2><p>Send this link. Whoever opens it can play your level, with their own names.</p><label class="fld">Link<input id="shl" readonly></label><div class="row"><button class="pill" data-a="copylink">Copy link</button><button class="pill alt" data-a="close">Done</button></div>`);
+ $('shl').value=url;
+}
+function copyLink(){
+ const i=$('shl');if(!i)return;const t=i.value,done=()=>{toast('Link copied');sfx.click()};
+ const old=()=>{i.focus();i.select();try{i.setSelectionRange(0,t.length)}catch(e){}try{if(document.execCommand('copy'))done();else toast('Press and hold the link to copy it')}catch(e){toast('Press and hold the link to copy it')}};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,old);else old();
+}
+function keepReceived(code,M){
+ let r=mine.find(q=>q.code===code);
+ if(!r){r={id:newId(),code,title:M.title,kid:M.kid,mine:false,t:Date.now()};mine.push(r);saveMine()}
+ return r;
+}
+function codeFrom(s){s=String(s||'').trim();const m=/[#&?]L=([A-Za-z0-9_-]+)/.exec(s);if(m)return m[1];return /^[A-Za-z0-9_-]{8,}$/.test(s)?s:null}
+function showImport(){
+ showModal(`<h2>Add a level</h2><p>Paste the link someone sent you.</p><label class="fld">Link<textarea id="imp" rows="3" autocomplete="off"></textarea></label>
+  <div class="row"><button class="pill alt" data-a="mine">Back</button><button class="pill" data-a="mlimportgo">Add it</button></div>`);
+}
+function checkLink(){
+ const code=codeFrom(location.hash);if(!code)return false;
+ try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){location.hash=''}
+ const M=decodeMade(code);
+ if(!M){showModal('<h2>Oh dear</h2><p>That level link looks broken. Ask for it to be sent again.</p><div class="row"><button class="pill" data-a="close">OK</button></div>');return true}
+ if(MK.on)mkClose();
+ const r=keepReceived(code,M);
+ if(madeProblems(M).length){$('title').classList.remove('on');showModal('<h2>Not finished</h2><p>Whoever made this level has not finished it yet. You can finish it yourself.</p><div class="row"><button class="pill alt" data-a="close">OK</button><button class="pill" data-a="mledit" data-id="'+r.id+'">Finish it</button></div>');return true}
+ playMade(M,{id:r.id});
+ showModal(`<h2>A level for you!</h2><p id="rcvt"></p><div class="row"><button class="pill" data-a="ok">Play</button></div><p class="note">It is kept in Make your own, so you can play it again.</p>`);
+ $('rcvt').textContent=M.title||'A new level';
+ return true;
+}
+window.addEventListener('hashchange',checkLink);
+// ---- settings for the level being made ----
+function showMkSettings(){
+ const M=MK.M,seg=(k,v,l,on)=>`<button class="sg${on?' on':''}" data-a="mkset" data-k="${k}" data-v="${v}">${l}</button>`;
+ const sizes=M.kid?[5,6,7]:[5,6,7,8,9];
+ let h=`<h2>This level</h2><label class="fld">Name<input id="mkTitle" maxlength="30" autocomplete="off"></label>
+  <div class="row" style="margin-top:-2px"><button class="pill alt sm" data-a="mkdice">\u{1F3B2} Another name</button></div>
+  <div class="opt"><b>Size</b><div class="row">${sizes.map(s=>seg('size',s,s+'\u00D7'+s,M.size===s)).join('')}</div></div>`;
+ if(!M.kid){
+  h+=`<div class="opt"><b>Gems</b><div class="row">${seg('gems',0,'For stars',!M.mustGems)}${seg('gems',1,'Must get all',M.mustGems)}</div></div>`;
+  if(M.trains.length)h+=`<div class="opt"><b>Carriages</b>${M.trains.map((t,i)=>`<div class="row" style="margin:6px 0;align-items:center"><span class="swatch" style="background:${PALETTE[t.col].c}"></span>${[1,2,3].map(c=>seg('cars'+i,c,String(c),(t.cars||1)===c)).join('')}</div>`).join('')}</div>`;
+  if(M.pir.length)h+=`<div class="opt"><b>Pirate train</b><div class="row">${['Slow','Medium','Fast'].map((l,i)=>seg('psp',i,l,M.pspeed===i)).join('')}</div><div class="row" style="margin-top:8px">${[1,2,3].map(c=>seg('pcars',c,c+(c>1?' carriages':' carriage'),(M.pir[0].cars||1)===c)).join('')}</div></div>`;
+ }
+ h+=`<div class="row" style="margin-top:14px"><button class="pill" data-a="mksetdone">Done</button></div>`;
+ const keep=$('mkTitle')?$('mkTitle').value:null;
+ showModal(h);$('mkTitle').value=keep!==null?keep:(M.title||'');
+}
+function mkResize(M,ns){
+ const n=M.size,cells=[];
+ for(let y=0;y<ns;y++)for(let x=0;x<ns;x++)cells.push(x<n&&y<n?M.cells[y*n+x]:{t:'empty',conns:[],gem:false});
+ const old=M.pir.map(p=>({x:p.start%n,y:(p.start-p.start%n)/n,p}));
+ M.size=ns;M.cells=cells;
+ M.pir=old.filter(o=>o.x<ns&&o.y<ns).map(o=>Object.assign(o.p,{start:o.y*ns+o.x}));
+ // trains whose shed fell off the edge go too
+ for(let i=M.trains.length-1;i>=0;i--)if(!cells.some(c=>c.t==='depot'&&c.train===i)){const keep=MK.M;MK.M=M;mkRemoveTrain(i);MK.M=keep}
+}
+function mkSetAction(b){
+ const M=MK.M,k=b.dataset.k,v=+b.dataset.v;const t=$('mkTitle');if(t)M.title=cleanTitle(t.value)||M.title;
+ mkPush(JSON.stringify(M));
+ if(k==='size'&&v!==M.size)mkResize(M,v);
+ else if(k==='gems')M.mustGems=!!v;
+ else if(k==='psp')M.pspeed=v;
+ else if(k==='pcars')M.pir.forEach(p=>p.cars=v);
+ else if(k.indexOf('cars')===0){const i=+k.slice(4);if(M.trains[i])M.trains[i].cars=v}
+ sfx.click();mkRefresh(true);resize();showMkSettings();
+}
+// ---- buttons in the maker's pop-up cards ----
+const MKA={
+ mine:()=>showMine(),
+ mknewkid:()=>mkNew(true),
+ mknewbig:()=>mkNew(false),
+ mlone:a=>showMineOne(a.dataset.id),
+ mlplay:a=>{const r=mine.find(q=>q.id===a.dataset.id),M=r&&recM(r);if(!M){toast('That level could not be opened');return}
+  if(madeProblems(M).length){if(r.mine)openMaker(M,r.id);else MKA.mledit(a);toast('This level is not finished yet');return}
+  playMade(M,{id:r.id})},
+ mledit:a=>{const r=mine.find(q=>q.id===a.dataset.id),M=r&&recM(r);if(!M)return;if(r.mine)openMaker(M,r.id);else{M.title=cleanTitle((M.title||'Level')+' (mine)');openMaker(M,newId())}},
+ mlshare:a=>{const r=mine.find(q=>q.id===a.dataset.id),M=r&&recM(r);if(M)shareMade(M)},
+ mldel:a=>{if(a.dataset.sure){mine=mine.filter(q=>q.id!==a.dataset.id);saveMine();showMine();return}a.dataset.sure='1';a.textContent='Delete it?';a.classList.remove('alt')},
+ mlimport:()=>showImport(),
+ mlimportgo:()=>{const code=codeFrom($('imp').value),M=code&&decodeMade(code);
+  if(!M){toast('That does not look like a level link');sfx.nope();return}
+  keepReceived(code,M);sfx.arrive();showMine()},
+ copylink:()=>copyLink(),
+ mkfix:()=>{closeModal();mkFix()},
+ mkgo:()=>{closeModal();playMade(MK.M,{id:MK.id,fromEd:true,sol:MK.lastSol})},
+ mkset:a=>mkSetAction(a),
+ mkdice:()=>{const t=$('mkTitle');if(t)t.value=randomTitle();sfx.click()},
+ mksetdone:()=>{const M=MK.M,t=cleanTitle($('mkTitle').value);if(t&&t!==M.title){mkPush(JSON.stringify(M));M.title=t;mkRefresh(true)}closeModal();mkHeader()},
+ tr0:()=>{MK.M.tricky=0;mkAutosave();if(MK.gaps){speak('Shall I finish the track?');showModal(`<h2>There's a gap</h2><p>${W('Some of the track is missing. Shall I finish it, or will you draw it when you play?')}</p><div class="row"><button class="pill alt" data-a="trdraw">I'll draw it</button><button class="pill" data-a="trfinish">Finish it</button></div>`);return}MKA.trgo()},
+ tr1:()=>{MK.M.tricky=1;mkAutosave();MKA.trgo()},
+ tr2:()=>{MK.M.tricky=2;mkAutosave();MKA.trgo()},
+ trfinish:()=>{mkFinishTrack();const V=madeToLV(MK.M,madeDescs(MK.M),true),R=solveLevel(V,{budget:800000});MK.lastSol=R.ok?R:null;MKA.trgo()},
+ trdraw:()=>MKA.trgo(),
+ trgo:()=>{closeModal();playMade(MK.M,{id:MK.id,fromEd:true,sol:MK.lastSol})},
+ mkback:()=>{closeModal();editThis()},
+ mkshareplay:()=>{if(LV&&LV.made)shareMade(LV.made.M)}
+};
+$('mkundo').onclick=()=>{if(!MK.undo.length){sfx.nope();return}MK.M=JSON.parse(MK.undo.pop());sfx.click();
+ if(MK.sel>=MK.M.trains.length)MK.sel=Math.max(0,MK.M.trains.length-1);mkRefresh(true);resize()};
+$('mkset').onclick=()=>{ac();showMkSettings()};
+$('mkcheck').onclick=()=>{ac();mkCheck(false)};
+$('mkshare').onclick=()=>{ac();mkSaveNow();shareMade(MK.M)};
+$('mkplay').onclick=()=>{ac();if(MK.M.kid)return mkCheck(true);
+ const probs=madeProblems(MK.M);if(probs.length)return mkCheck(false);
+ playMade(MK.M,{id:MK.id,fromEd:true,sol:MK.lastSol})};
+$('edb').onclick=()=>{ac();if(LV&&LV.made){if(mode!=='edit')resetRun();editThis()}};
+$('hd').addEventListener('click',()=>{if(MK.on)showMkSettings()});
+$('makeb').onclick=()=>{ac();showMine()};
+
+function winMade(stars){
+ const r=LV.made.id&&mine.find(q=>q.id===LV.made.id);if(r){r.stars=Math.max(r.stars||0,stars);saveMine()}
+ sfx.win();
+ for(let i=0;i<120;i++)particles.push({x:Math.random()*cs*LV.size,y:-10-Math.random()*cs*2,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:cs*.06,life:3,col:['#e53935','#ffd23f','#1e7be5','#2fb34a','#ec407a','#8e44ad'][i%6],rot:Math.random()*6,conf:1});
+ const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join(''),tot=LV.gemsTotal;
+ setTimeout(()=>{if(mode==='won')showModal(`<h2>Hooray!</h2><p>${ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are'} home!</p><div class="stars">${st}</div>${stars<3&&tot?'<p style="font-size:17px">Pick up all the gems for 3 stars</p>':''}<div class="row"><button class="pill alt" data-a="again">Again</button>${LV.made.fromEd?'<button class="pill blue" data-a="mkback">Change it</button>':''}<button class="pill" data-a="mkshareplay">Share</button></div><div class="row" style="margin-top:10px"><button class="pill alt sm" data-a="mine">More levels</button></div>`)},900);
+}
+window.__rail={mk:{MK,openMaker,playMade,mkCheck,mkNew,encodeMade,decodeMade,madeToLV,madeDescs,solveLevel,showMine,get mine(){return mine}},loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs}};
 
 drawSnd();setTitle();
 resume(true);
+checkLink();
 requestAnimationFrame(loop);
 })();
 </script>
