@@ -12,7 +12,7 @@ The whole game is a single file, `index.html`, with no dependencies and no netwo
 - **Switch in Time**: the train passes the same piece twice and it must be changed in between. The piece glows and chimes when it is time to tap it.
 - **Letters, numbers and pictures**: lettered, numbered or picture trains go to matching stations (lower-case, capitals or mixed; numbers up to 10, 20 or 50; optional ten-frame dots; pictures for toddlers, read aloud).
 - **Grown-ups**: harder puzzles where every gem must be collected. Always open.
-- **Styles**: Trains, Trams and Boats all year, plus Christmas versions (Santa Train, Santa Tram and Santa Boats, with snow, and Scrooge in place of the pirates) that appear by themselves from 1 to 30 December, going by the device's date.
+- **Styles**: Trains, Trams and Boats all year, plus Christmas versions (Santa Train, Santa Tram and Santa Boats, with snow, and Scrooge in place of the pirates) that appear by themselves from 1 to 31 December, going by the device's date.
 - **Names**: the player's and friends' names can be entered in the game.
 
 Grown-ups can open every stage by pressing and holding "Pick a level" for 3 seconds.

@@ -1671,12 +1671,12 @@ SKINS.xboat=Object.assign({},SKINS.boat,{label:'Santa Boats',place:'Christmas Ca
  track:(x,y,a,b,s)=>{trackBoat(x,y,a,b,s);snowSpeckle(x,y,a,b)},vehicle:tr=>{vehicleBoat(tr);santaBits(tr)},
  depot:c=>{depotBoat(c);snowRoof(c)},station:c=>{stationBoat(c);snowCap(c)},obstacle:c=>obstacleXmas(c,false),
  title:(c,w,h)=>{titleBoat(c,w,h);titleSnow(c,w,h)},start:jingle});
-// Which styles can be picked. Christmas styles appear by themselves from 1 to 30 December (by the device's date).
+// Which styles can be picked. Christmas styles appear by themselves throughout December (by the device's date).
 // The test version shows everything all year; tools/promote.py switches TESTING off and hides styles not yet released.
 const TESTING=true;
 const HIDE_SKINS=[];
 const CHRISTMAS_SKINS=['xrail','xtram','xboat'];
-const inChristmas=()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=30};
+const inChristmas=()=>new Date().getMonth()===11;   // 1 to 31 December
 const skinOK=k=>!!SKINS[k]&&(TESTING||(!HIDE_SKINS.includes(k)&&(!CHRISTMAS_SKINS.includes(k)||inChristmas())));
 let SK=skinOK(save.skin)?SKINS[save.skin]:SKINS.rail;
 // the skin's own words: train -> tram (keeps capitals and plurals)
