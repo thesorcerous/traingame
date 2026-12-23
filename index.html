@@ -429,7 +429,7 @@ function genLevel(s,l,G){
   const r=rngOf(((s*1000+l)*2654435761^(tries*40503+977))>>>0);
   const size=p.size,K=(x,y)=>y*size+x,Lc=Math.max(3,p.L-Math.floor(tries/60));
   const occ=new Set(),routes=[],add=c=>occ.add(K(c.x,c.y));
-  let loop=null,loopMap=null,pair=null,ok=true;
+  let loop=null,loopMap=null,pair=null,ok=true,noLight=false;
   if(p.pirate){
    const w=3+Math.floor(r()*Math.max(1,size-5)),h=3+Math.floor(r()*Math.max(1,size-5));
    const x0=1+Math.floor(r()*(size-w-1)),y0=1+Math.floor(r()*(size-h-1));
@@ -485,8 +485,12 @@ function genLevel(s,l,G){
     c.sol=[dirBetween(P[j],P[j-1]),dirBetween(P[j],P[j+1])];c.route=i;
    }
    if(pair&&i===1)sig.push(pair.sigB);
-   for(const j of sig){const c=at(P[j].x,P[j].y);if(c.t==='cross'||!c.sol)continue;c.t='fixed';c.conns=c.sol.slice();c.signal={red:true}}
+   // the light goes just before the crossing; if that square is itself a crossing (or a portal), further back
+   for(const j0 of sig){let j=j0;while(j>=1){const c=at(P[j].x,P[j].y);if(c.t!=='cross'&&c.sol&&!c.signal)break;j--}
+    if(j<1){noLight=true;continue}
+    const c=at(P[j].x,P[j].y);c.t='fixed';c.conns=c.sol.slice();c.signal={red:true}}
   });
+  if(noLight)continue;   // no room for a light before a crossing: try another layout
   // pass 2: which squares are drawn, spun, switched or bolted down
   routes.forEach((rt,i)=>{
    const P=rt.path,L=P.length-2,free=[];
