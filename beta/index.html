@@ -1226,6 +1226,7 @@ function resize(){
  const st=$('stage'),w=st.clientWidth-20,h=st.clientHeight-20;
  cs=Math.floor(Math.max(160,Math.min(w,h))/LV.size);
  dpr=Math.min(window.devicePixelRatio||1,2.5);
+ for(let k=0;k<8&&cs>10&&Math.abs(cs*dpr-Math.round(cs*dpr))>.01;k++)cs--;   // every square's edge on a whole screen pixel: no seams between pieces
  const W=cs*LV.size;
  cv.style.width=W+'px';cv.style.height=W+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(W*dpr);
 }
@@ -1408,6 +1409,7 @@ function crash(tr,msg){
  if(fails>=2)$('help').classList.add('glow');
  setTimeout(()=>{if(mode==='crashed')showModal(`<h2>Oops!</h2><p>${esc(msg)}</p><div class="row"><button class="pill" data-a="retry">Try again</button></div>`)},1100);
 }
+const inTunnel=p=>{const c=cellAt(Math.floor(p.x/cs),Math.floor(p.y/cs));return !!(c&&c.tun)};   // no puffs of smoke under a hill
 function updateRuns(dt){
  for(const tr of runs){
   tr.shake=Math.max(0,tr.shake-dt*1.5);
@@ -1423,8 +1425,8 @@ function updateRuns(dt){
    if(tr.onStop==='arrive'){tr.state='arrived';sfx.arrive();speak(LV.trains[tr.i].friend.say);const p=trainPos(tr,tr.s);burst(p.x,p.y,[LV.trains[tr.i].friend.c,'#fff','#ffd23f'],16)}
    else crash(tr,`${tName(tr)} ran out of track!`);
   }
-  if(SK.sparks){if(tr.state==='run'&&!tr.waitCell&&tr.puff>.45){tr.puff=0;if(Math.random()<.55){const p=trainPos(tr,tr.s);particles.push({x:p.x+(Math.random()-.5)*cs*.1,y:p.y+(Math.random()-.5)*cs*.1,vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,r:cs*.035,life:.35,col:'spark'})}}}
-  else if(!(SK.noSmoke&&SK.noSmoke(tr))&&tr.state==='run'&&!tr.waitCell&&tr.puff>.28){tr.puff=0;const p=trainPos(tr,tr.s),a=p.ang;particles.push({x:p.x+Math.cos(a)*cs*.1,y:p.y+Math.sin(a)*cs*.1,vx:(Math.random()-.5)*10,vy:-18,r:cs*.07,life:1,col:tr.pirate?'psmoke':'smoke'});
+  if(SK.sparks){if(tr.state==='run'&&!tr.waitCell&&tr.puff>.45){tr.puff=0;const p=trainPos(tr,tr.s);if(Math.random()<.55&&!inTunnel(p)){particles.push({x:p.x+(Math.random()-.5)*cs*.1,y:p.y+(Math.random()-.5)*cs*.1,vx:(Math.random()-.5)*80,vy:(Math.random()-.5)*80,r:cs*.035,life:.35,col:'spark'})}}}
+  else if(!(SK.noSmoke&&SK.noSmoke(tr))&&tr.state==='run'&&!tr.waitCell&&tr.puff>.28){tr.puff=0;const p=trainPos(tr,tr.s),a=p.ang;if(!inTunnel(p))particles.push({x:p.x+Math.cos(a)*cs*.1,y:p.y+Math.sin(a)*cs*.1,vx:(Math.random()-.5)*10,vy:-18,r:cs*.07,life:1,col:tr.pirate?'psmoke':'smoke'});
    if(SK.wake){const q=trainPos(tr,Math.max(0,tr.s-.35)),qc=cellAt(Math.floor(q.x/cs),Math.floor(q.y/cs));if(!(qc&&qc.tun))particles.push({x:q.x,y:q.y,vx:0,vy:0,r:cs*.06,life:.9,col:'ripple'})}}
  }
  if(mode==='run'&&runs.filter(t=>!t.pirate).every(t=>t.state==='arrived'))win();
@@ -1491,6 +1493,23 @@ function segPt(cx,cy,a,b,t){
  const th=ta+dth*t,s=Math.sign(dth);
  return{x:(cx+.5+C[0]+.5*Math.cos(th))*cs,y:(cy+.5+C[1]+.5*Math.sin(th))*cs,ang:Math.atan2(s*Math.cos(th),-s*Math.sin(th))};
 }
+// The line of a piece of track, `off` to one side of the middle. Curves are true arcs, so every piece meets its
+// neighbours exactly at the edge of its square (`ext` can reach past the edge).
+function trackPath(x,y,a,b,off,ext){
+ ctx.beginPath();
+ const P=segPt(x,y,a,b,0),Q=segPt(x,y,a,b,1);
+ if(a===4||b===-1||b===4||b===opp(a)){   // a straight, or half a piece from an edge to the middle
+  const ux=Math.cos(P.ang),uy=Math.sin(P.ang),nx=-uy*off,ny=ux*off,e0=a===4?0:ext,e1=a===4||b===opp(a)?ext:0;
+  ctx.moveTo(P.x+nx-ux*e0,P.y+ny-uy*e0);ctx.lineTo(Q.x+nx+ux*e1,Q.y+ny+uy*e1);return;
+ }
+ const A=MID[a],B=MID[b],C=[A[0]+B[0],A[1]+B[1]],ta=Math.atan2(A[1]-C[1],A[0]-C[0]);
+ let dth=Math.atan2(B[1]-C[1],B[0]-C[0])-ta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
+ const s=Math.sign(dth),R=Math.max(.1,cs*.5-s*off),ea=ext/R;
+ ctx.arc((x+.5+C[0])*cs,(y+.5+C[1])*cs,R,ta-s*ea,ta+dth+s*ea,dth<0);
+}
+// a colour part way to white, as one solid colour (see-through stripes would show a seam where pieces join)
+function towardWhite(hex,t){const m=/^#([0-9a-f]{6})$/i.exec(hex);if(!m)return `rgba(255,255,255,${t})`;const v=parseInt(m[1],16);
+ return 'rgb('+[v>>16&255,v>>8&255,v&255].map(c=>Math.round(c+(255-c)*t)).join(',')+')'}
 function trainPos(tr,s){const i=Math.max(0,Math.min(tr.segs.length-1,Math.floor(s))),g=tr.segs[i];return segPt(g.x,g.y,g.entry,g.exit,Math.max(0,Math.min(1,s-i)))}
 
 /* ---------- rendering ---------- */
@@ -1498,8 +1517,8 @@ function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h
 function circ(x,y,r,f){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=f;ctx.fill()}
 const BALLAST={fixed:'#b8aa94',pirate:'#6f6253',rot:'#e2cba1'};
 function trackRail(x,y,a,b,style){
- const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
- const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ const N=1,pts=[segPt(x,y,a,b,0),segPt(x,y,a,b,1)];
+ const line=(off,w,col)=>{trackPath(x,y,a,b,off,0);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
  ctx.lineCap='butt';
  line(0,cs*.5,(SK.ballast&&(SK.ballast[style]||SK.ballast.def))||BALLAST[style]||'#d2bf98');
  const sl=style==='pirate'?'#3d2817':'#8a5a2b';
@@ -1544,7 +1563,28 @@ function obstacleRail(c){
  else if(c.ob===1){ctx.fillStyle='#8d949c';ctx.beginPath();ctx.ellipse(X+m,Y+m+cs*.06,cs*.34,cs*.24,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#aeb5bd';ctx.beginPath();ctx.ellipse(X+m-cs*.06,Y+m,cs*.24,cs*.16,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.24,Y+m+cs*.2,cs*.1,'#9aa1a9')}
  else if(c.ob===2){ctx.fillStyle='#3b8fd9';ctx.beginPath();ctx.ellipse(X+m,Y+m,cs*.4,cs*.3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#7cc4ff';ctx.beginPath();ctx.ellipse(X+m-cs*.08,Y+m-cs*.06,cs*.18,cs*.08,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.2,Y+m+cs*.08,cs*.07,'#4caf50')}
  else if(c.ob===3){circ(X+m,Y+m,cs*.36,'#4f9d3f');const cols=['#ff6fa8','#ffd23f','#fff','#b388ff'];for(let i=0;i<7;i++){const a=i*0.9+v*6,r=cs*(.12+(i%3)*.08);circ(X+m+Math.cos(a)*r,Y+m+Math.sin(a)*r,cs*.06,cols[i%4]);circ(X+m+Math.cos(a)*r,Y+m+Math.sin(a)*r,cs*.02,'#f5a623')}}
- else{const bob=Math.sin(tNow*2+v*9)*cs*.01;circ(X+m+cs*.04,Y+m+cs*.06,cs*.3,'rgba(0,0,0,.12)');for(let i=0;i<6;i++){const a=i*1.05;circ(X+m+Math.cos(a)*cs*.16,Y+m+Math.sin(a)*cs*.12+bob,cs*.15,'#fff')}circ(X+m,Y+m+bob,cs*.18,'#f7f7f7');ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(X+m+cs*.3,Y+m+bob,cs*.1,cs*.08,0,0,Math.PI*2);ctx.fill();circ(X+m+cs*.33,Y+m-cs*.03+bob,cs*.02,'#fff')}
+ else sheep(X+m,Y+m,v);
+}
+// a sheep, side on like the cows, trees and snowmen: a woolly fleece with a black face and legs. Some face left,
+// some right, and now and then one nods its head down to graze.
+function sheep(X,Y,v){
+ const s=cs,flip=v>.5?-1:1,g=Math.max(0,Math.sin(tNow*.9+v*40)-.6)*2.5;   // 0 most of the time, up to 1 while grazing
+ ctx.save();ctx.translate(X,Y);ctx.scale(flip,1);
+ ctx.fillStyle='rgba(0,0,0,.13)';ctx.beginPath();ctx.ellipse(0,s*.3,s*.31,s*.06,0,0,7);ctx.fill();                  // shadow
+ for(const lx of [-.17,-.08,.09,.18]){ctx.fillStyle=lx===-.08||lx===.09?'#1f1f1f':'#2e2e2e';rr(s*lx-s*.026,s*.06,s*.052,s*.23,s*.02);ctx.fill()}  // legs
+ const P=[[-.2,-.02,.1],[-.12,-.11,.1],[0,-.14,.11],[.12,-.11,.1],[.19,-.03,.09],[.13,.07,.1],[0,.09,.11],[-.13,.07,.1],[-.26,.03,.065]];
+ for(const q of P)circ(s*q[0],s*q[1],s*(q[2]+.016),'#cfc7b8');                                                       // a soft edge to the wool
+ for(const q of P)circ(s*q[0],s*q[1],s*q[2],'#f6f2ea');
+ circ(0,-s*.015,s*.16,'#faf8f3');
+ ctx.strokeStyle='rgba(170,158,135,.55)';ctx.lineWidth=s*.012;ctx.lineCap='round';                                    // a few curls
+ for(const q of [[-.11,-.04],[.05,.03],[-.03,-.09],[.11,-.06],[-.16,.05]]){ctx.beginPath();ctx.arc(s*q[0],s*q[1],s*.024,.3,4.6);ctx.stroke()}
+ ctx.save();ctx.translate(s*.25,-s*.07+g*s*.12);ctx.rotate(.3+g*.75);                                                 // the head
+ ctx.fillStyle='#262626';ctx.beginPath();ctx.ellipse(s*.05,s*.02,s*.072,s*.095,-.25,0,7);ctx.fill();                   // black face
+ ctx.beginPath();ctx.ellipse(-s*.02,-s*.04,s*.055,s*.022,-.7,0,7);ctx.fill();                                           // ear
+ circ(s*.075,-s*.005,s*.019,'#fff');circ(s*.081,-s*.005,s*.01,'#111');                                                 // eye
+ circ(s*.02,-s*.06,s*.038,'#f6f2ea');circ(-s*.015,-s*.045,s*.03,'#f6f2ea');                                           // a woolly tuft on top
+ ctx.restore();
+ ctx.lineCap='butt';ctx.restore();
 }
 function depotRail(c){
  const f=LV.trains[c.train].friend,d=c.dir;
@@ -1589,7 +1629,8 @@ function drawGem(c){
  ctx.strokeStyle='#fff';ctx.lineWidth=cs*.025;ctx.stroke();ctx.restore();
 }
 // ---- tunnels: a grassy hill over the track, with a stone mouth wherever track comes out ----
-function drawTunnels(){
+function drawTunnels(RS){
+ const mouths=[];
  for(const T of LV.tunnels||[]){
   const inT=(x,y)=>T.cells.some(q=>q.x===x&&q.y===y);
   const box=(q,ins)=>{const X=q.x*cs,Y=q.y*cs;let x0=X+cs*ins,y0=Y+cs*ins,x1=X+cs*(1-ins),y1=Y+cs*(1-ins);
@@ -1605,12 +1646,22 @@ function drawTunnels(){
     const ex=X+MID[d][0]*cs,ey=Y+MID[d][1]*cs,ang=Math.atan2(-MID[d][1],-MID[d][0]);
     ctx.beginPath();ctx.arc(ex,ey,cs*.29,ang-Math.PI/2,ang+Math.PI/2);ctx.closePath();ctx.fillStyle='#8f8f8f';ctx.fill();
     ctx.beginPath();ctx.arc(ex,ey,cs*.21,ang-Math.PI/2,ang+Math.PI/2);ctx.closePath();ctx.fillStyle='#1d1d1d';ctx.fill();
+    mouths.push({ex,ey,ang});
    }
    if(c.t==='switch'){ // points hidden inside: a lever on the hill shows which way they are set
     const d=c.br[c.sel];circ(X,Y,cs*.15,'#fff');ctx.save();ctx.translate(X,Y);ctx.rotate(Math.atan2(DY[d],DX[d]));
     ctx.beginPath();ctx.moveTo(cs*.11,0);ctx.lineTo(-cs*.06,-cs*.08);ctx.lineTo(-cs*.06,cs*.08);ctx.closePath();ctx.fillStyle='#e0a000';ctx.fill();ctx.restore();
    }
   }
+ }
+ // a train going in or coming out can be seen in the dark of the tunnel's mouth, getting darker further in
+ if(mouths.length&&RS&&RS.length){
+  const half=m=>{ctx.moveTo(m.ex,m.ey);ctx.arc(m.ex,m.ey,cs*.21,m.ang-Math.PI/2,m.ang+Math.PI/2);ctx.closePath()};
+  ctx.save();ctx.beginPath();mouths.forEach(half);ctx.clip();
+  RS.forEach(drawTrain);
+  for(const m of mouths){const g=ctx.createRadialGradient(m.ex,m.ey,0,m.ex,m.ey,cs*.21);g.addColorStop(0,'rgba(0,0,0,.12)');g.addColorStop(1,'rgba(0,0,0,.78)');
+   ctx.fillStyle=g;ctx.beginPath();half(m);ctx.fill()}
+  ctx.restore();
  }
 }
 // ---- portals: a swirling ring; trains vanish into the middle ----
@@ -1694,8 +1745,30 @@ function drawParticles(dt){
  }
  ctx.globalAlpha=1;
 }
+// Which way the water should run in each piece of canal: the way the boats go. Each boat's way is followed from
+// where it is (or its boathouse) through the pieces as they are set now, so the water turns round as track is drawn.
+let FLOW=null;
+function boatFlows(RS){
+ const n=LV.size,F=new Map(),add=(x,y,e,x2)=>{if(e<0||e>3||x2<0||x2>3)return;const k=y*n+x;let a=F.get(k);if(!a)F.set(k,a=[]);
+  if(!a.some(q=>(q[0]===e&&q[1]===x2)||(q[0]===x2&&q[1]===e)))a.push([e,x2])};
+ for(const tr of RS){
+  for(const g of tr.segs)add(g.x,g.y,g.entry,g.exit);
+  let g=tr.segs[tr.segs.length-1];const seen=new Set();
+  for(let steps=0;g&&steps<n*n*3;steps++){
+   if(g.exit===4){const pc=cellAt(g.x,g.y),q=pc&&pc.pair&&cellAt(pc.pair.x,pc.pair.y);if(!q)break;g={x:q.x,y:q.y,entry:4,exit:q.open};continue}
+   if(g.exit<0||g.exit>3)break;
+   const nx=g.x+DX[g.exit],ny=g.y+DY[g.exit],entry=opp(g.exit),c=cellAt(nx,ny);if(!c||c.t==='station'||c.t==='depot'||c.t==='ob')break;
+   const key=(ny*n+nx)*4+entry;if(seen.has(key))break;seen.add(key);
+   const ex=exitFor(c,entry);if(ex===null||ex===-1)break;
+   g={x:nx,y:ny,entry,exit:ex};if(ex!==4)add(nx,ny,entry,ex);
+  }
+ }
+ return F;
+}
 function render(dt){
  if(!LV)return;
+ const RS=runs.length?runs:makeRuns('idle');
+ FLOW=SK.track===trackBoat?boatFlows(RS):null;
  ctx.setTransform(dpr,0,0,dpr,0,0);
  for(const c of LV.cells){ctx.fillStyle=SK.ground[(c.x+c.y)%2];ctx.fillRect(c.x*cs,c.y*cs,cs+1,cs+1);if(SK.groundDeco)SK.groundDeco(c);
   if(c.t==='empty'&&!c.conns.length)circ((c.x+.5)*cs,(c.y+.5)*cs,cs*.035,SK.dot||'rgba(255,255,255,.45)')}
@@ -1731,10 +1804,10 @@ function render(dt){
  }
  if(dragLast&&mode==='edit'){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
  if(LV.editing)mkOverlay();
- const RS=runs.length?runs:makeRuns('idle');
- RS.forEach(drawTrain);if(SK.wires)SK.wires();drawTunnels();drawPortals();RS.forEach(drawTag);
+ RS.forEach(drawTrain);if(SK.wires)SK.wires();drawTunnels(RS);drawPortals();RS.forEach(drawTag);
  drawParticles(dt);
  if(SK.snow)drawSnow(dt);
+ FLOW=null;
 }
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;tNow=t/1000;if(mode==='run')updateRuns(dt);else runs.forEach(r=>r.shake=Math.max(0,r.shake-dt*1.5));render(dt);drawTitle();requestAnimationFrame(loop)}
@@ -1749,8 +1822,8 @@ const vf=tr=>tr.pirate?(SK.baddie||PIRATE):LV.trains[tr.i].friend;
 // ---- trams ----
 const TBAND={fixed:'#5f6266',pirate:'#3b3d40',rot:'#8a8d91'};
 function trackTram(x,y,a,b,style){
- const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
- const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ const N=1,pts=[segPt(x,y,a,b,0),segPt(x,y,a,b,1)];
+ const line=(off,w,col)=>{trackPath(x,y,a,b,off,0);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
  ctx.lineCap='butt';
  line(0,cs*.5,TBAND[style]||'#707377');               // road surface
  line(-cs*.25,cs*.025,'#e9e3c8');line(cs*.25,cs*.025,'#e9e3c8');   // kerb lines
@@ -1861,13 +1934,14 @@ function titleTram(c,w,h){
 // ---- boats on canals ----
 const WATER={fixed:['#9c7b6b','#3d8fd6'],pirate:['#5f5f5f','#2a5f8f'],rot:['#bfb3a0','#4f9be0']};
 function trackBoat(x,y,a,b,style){
- const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
- const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ if(FLOW&&b>=0&&b<4){const f=FLOW.get(y*LV.size+x);if(f)for(const q of f)if(q[0]===b&&q[1]===a){const t=a;a=b;b=t;break}}
+ const N=1,pts=[segPt(x,y,a,b,0),segPt(x,y,a,b,1)];
+ const line=(off,w,col)=>{trackPath(x,y,a,b,off,0);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
  const C=(SK.water&&(SK.water[style]||SK.water.def))||WATER[style]||['#c8b99a','#3d8fd6'];
  ctx.lineCap='butt';
  line(0,cs*.58,C[0]);                       // stone (or brick) banks
  line(0,cs*.44,C[1]);                       // the water
- line(0,cs*.22,'rgba(255,255,255,.14)');
+ line(0,cs*.22,towardWhite(C[1],.14));
  ctx.setLineDash([cs*.07,cs*.2]);ctx.lineDashOffset=-tNow*cs*.25;line(-cs*.09,cs*.025,'rgba(255,255,255,.55)');ctx.lineDashOffset=-tNow*cs*.25-cs*.13;line(cs*.09,cs*.025,'rgba(255,255,255,.4)');ctx.setLineDash([]);ctx.lineDashOffset=0;
  if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);ctx.fillStyle=C[0];rr(-cs*.06,-cs*.29,cs*.12,cs*.58,cs*.04);ctx.fill();ctx.restore()}  // end of the canal
  ctx.lineCap='round';
@@ -2067,12 +2141,12 @@ function applyRoad(){ // every friend always drives the same kind of vehicle
 const MONSTER={name:'Monster!',badge:'Monster truck',c:'#558b2f',d:'#1b1b1b',l:'#9ccc65',pirate:true};
 const ROADC={fixed:'#4a4f54',pirate:'#6d4c41',rot:'#5f6368'};
 function trackRoad(x,y,a,b,style){
- const N=14,pts=[];for(let i=0;i<=N;i++)pts.push(segPt(x,y,a,b,i/N));
- const line=(off,w,col)=>{ctx.beginPath();pts.forEach((p,i)=>{const nx=-Math.sin(p.ang)*off,ny=Math.cos(p.ang)*off;i?ctx.lineTo(p.x+nx,p.y+ny):ctx.moveTo(p.x+nx,p.y+ny)});ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
+ const N=1,pts=[segPt(x,y,a,b,0),segPt(x,y,a,b,1)];
+ const line=(off,w,col)=>{trackPath(x,y,a,b,off,0);ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()};
  ctx.lineCap='butt';
  line(0,cs*.62,'#b9bcbf');                                  // kerbs
  line(0,cs*.52,ROADC[style]||'#565c62');                    // the road
- if(style!=='pirate'){line(-cs*.21,cs*.02,'rgba(255,255,255,.75)');line(cs*.21,cs*.02,'rgba(255,255,255,.75)')}
+ if(style!=='pirate'){const ec=towardWhite(ROADC[style]||'#565c62',.75);line(-cs*.21,cs*.02,ec);line(cs*.21,cs*.02,ec)}
  ctx.setLineDash([cs*.09,cs*.09]);line(0,cs*.03,style==='pirate'?'rgba(255,255,255,.25)':'#f5f5f5');ctx.setLineDash([]);
  if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#fff':'#e53935';ctx.fillRect(-cs*.04,-cs*.26+i*cs*.13,cs*.08,cs*.13)}ctx.restore()}   // road closed
  ctx.lineCap='round';
@@ -2991,7 +3065,7 @@ function winMade(stars){
  const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join(''),tot=LV.gemsTotal;
  setTimeout(()=>{if(mode==='won')showModal(`<h2>Hooray!</h2><p>${ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are'} home!</p><div class="stars">${st}</div>${stars<3&&tot?'<p style="font-size:17px">Pick up all the gems for 3 stars</p>':''}<div class="row"><button class="pill alt" data-a="again">Again</button>${LV.made.fromEd?'<button class="pill blue" data-a="mkback">Change it</button>':''}<button class="pill" data-a="mkshareplay">Share</button></div><div class="row" style="margin-top:10px"><button class="pill alt sm" data-a="mine">More levels</button></div>`)},900);
 }
-window.__rail={mk:{MK,openMaker,playMade,mkCheck,mkNew,encodeMade,decodeMade,madeToLV,madeDescs,solveLevel,showMine,get mine(){return mine}},loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs}};
+window.__rail={mk:{MK,openMaker,playMade,mkCheck,mkNew,encodeMade,decodeMade,madeToLV,madeDescs,solveLevel,showMine,get mine(){return mine}},loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs},get particles(){return particles}};
 
 drawSnd();setTitle();
 resume(true);
