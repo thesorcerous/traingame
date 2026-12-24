@@ -62,7 +62,8 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
  #ctl{flex-direction:column;padding:12px 18px 12px 0}
  #go{min-width:130px;height:110px}
 }
-#mkbar{display:none;flex-direction:column;gap:8px;padding:4px 10px 12px;min-width:0}
+#mkbar{display:none;flex-direction:column;gap:8px;padding:4px 10px 12px;min-width:0;position:relative;z-index:1}
+#mkbar,#mkbar *{touch-action:manipulation}
 body.making #ctl{display:none}
 body.making #mkbar{display:flex}
 #tools{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
@@ -1231,6 +1232,9 @@ function resize(){
  cv.style.width=W+'px';cv.style.height=W+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(W*dpr);
 }
 window.addEventListener('resize',resize);
+// if the space for the board gets smaller without the window changing size (a longer hint, say), shrink the board to fit
+function fitBoard(){if(!LV)return;const st=$('stage'),W=cs*LV.size;if(W>st.clientWidth-19||W>st.clientHeight-19)resize()}
+if(window.ResizeObserver)try{new ResizeObserver(()=>fitBoard()).observe($('stage'))}catch(e){}
 
 /* ---------- level flow ---------- */
 const INTRO={
@@ -2850,16 +2854,23 @@ function mkToolbar(){
 function mkSetTool(id,quiet){
  MK.tool=id;
  $('tools').querySelectorAll('.tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===id));
- const b=$('tools').querySelector(`[data-tool="${id}"]`);if(b&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'nearest'})}catch(e){}
+ mkReveal(id);
  const st=$('tools').querySelector('[data-tool="station"] canvas');if(st)toolIcon('station',st);
  mkHeader();
  if(!quiet&&MK.M.kid){const t=TOOLS.find(q=>q.id===id);speak(id==='train'?W('Train shed'):id==='station'?W('Station'):t.label())}
+}
+// slide the tool strip just enough to show a tool, only when it is out of sight
+function mkReveal(id){
+ const T=$('tools'),b=T.querySelector(`[data-tool="${id}"]`);if(!b)return;
+ const tr=T.getBoundingClientRect(),br=b.getBoundingClientRect(),pad=10;
+ if(T.scrollWidth>T.clientWidth+1){if(br.left<tr.left)T.scrollLeft-=tr.left-br.left+pad;else if(br.right>tr.right)T.scrollLeft+=br.right-tr.right+pad}
+ if(T.scrollHeight>T.clientHeight+1){if(br.top<tr.top)T.scrollTop-=tr.top-br.top+pad;else if(br.bottom>tr.bottom)T.scrollTop+=br.bottom-tr.bottom+pad}
 }
 function mkHeader(){
  if(!MK.on)return;
  const t=TOOLS.find(q=>q.id===MK.tool);let h=(!MK.M.kid&&t.big)||t.hint;
  if(MK.tool==='station'&&MK.M.trains[MK.sel]){const f=LV&&LV.trains[MK.sel];if(f)h=`Tap where ${f.friend.name}'s station goes`}
- $('lvl').textContent=MK.M.title||'My level';$('task').textContent=W(h);
+ $('lvl').textContent=MK.M.title||'My level';$('task').textContent=W(h);fitBoard();
 }
 $('tools').addEventListener('click',e=>{const b=e.target.closest('.tool');if(!b)return;ac();sfx.click();mkSetTool(b.dataset.tool)});
 // ---- the board while making ----
@@ -2916,7 +2927,9 @@ function mkMove(e){
  S.last=cur;S.moved=true;mkView();
 }
 function mkUp(e){
- const S=MK.stroke;if(e.pointerId!==dragId)return;dragId=null;MK.stroke=null;if(!S)return;
+ const S=MK.stroke;if(e.pointerId!==dragId)return;dragId=null;MK.stroke=null;
+ try{if(cv.hasPointerCapture&&cv.hasPointerCapture(e.pointerId))cv.releasePointerCapture(e.pointerId)}catch(_){}
+ if(!S)return;
  if(!S.moved)mkTap(S.start);
  if(MK.tool==='track'&&S.moved)sfx.click();
  if(JSON.stringify(MK.M)!==S.before){mkPush(S.before);mkRefresh(true)}else mkView();
