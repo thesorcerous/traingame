@@ -1010,7 +1010,11 @@ function madeToLV(M,descs,play){
  const n=M.size,K=(x,y)=>y*n+x;
  const cells=M.cells.map((e,k)=>{const x=k%n,y=(k-x)/n,c={x,y,t:e.t,conns:(e.conns||[]).slice(),gem:!!e.gem,sol:null,deco:hash01(x,y,7)};
   switch(e.t){
-   case 'fixed':if(e.hide){if(play){c.t='empty';c.sol=c.conns;c.conns=[]}else c.hide=true}else{if(e.sig&&c.conns.length===2)c.signal={red:true};if(e.tun)c.tun=1}break;
+   case 'fixed':
+    // the first and last squares of a drawn line are saved joined on one side only: they show and play as a straight that
+    // runs on through the square (the maker still treats the far side as unfinished, so carrying on from there can bend)
+    if(c.conns.length===1){c.soft=opp(c.conns[0]);c.conns.push(c.soft)}
+    if(e.hide){if(play){c.t='empty';c.sol=c.conns;c.conns=[];delete c.soft}else c.hide=true}else{if(e.sig&&c.conns.length===2)c.signal={red:true};if(e.tun)c.tun=1}break;
    case 'rot':c.shape=e.shape;c.rot=e.rot;c.conns=e.shape==='d'?[0,1,2,3]:rotConns(e.shape,e.rot);if(e.rotSol>=0&&e.shape!=='d'){c.rotSol=e.rotSol;c.sol=rotConns(e.shape,e.rotSol)}break;
    case 'switch':c.trunk=e.trunk;c.br=e.br.slice();c.sel=e.sel;c.solSel=e.sel;c.conns=[];if(e.tun)c.tun=1;break;
    case 'cross':c.conns=[0,1,2,3];if(e.pl)c.pl=e.pl.slice();break;
@@ -1086,9 +1090,11 @@ function cheapRoute(V,i,res){
   }else switch(c.t){
    case 'empty':for(let d=0;d<4;d++)if(d!==e)opts.push([d,0,null]);break;
    case 'ob':for(let d=0;d<4;d++)if(d!==e)opts.push([d,4,{kind:'ob',x,y,train:i}]);break;
-   case 'fixed':{const cn=c.conns,on=cn.length===2&&cn.includes(e);
+   case 'fixed':{const sf=c.soft,cn=sf===undefined?c.conns:c.conns.filter(d=>d!==sf),on=cn.length===2&&cn.includes(e);
     if(on)opts.push([cn[0]===e?cn[1]:cn[0],0,null]);
+    if(sf!==undefined&&(e===sf||e===cn[0]))opts.push([e===sf?cn[0]:sf,0,null]);   // straight on along the end of a line
     for(let d=0;d<4;d++){if(d===e||(on&&cn.includes(d)))continue;
+     if(sf!==undefined&&((e===sf&&d===cn[0])||(e===cn[0]&&d===sf)))continue;
      if(cn.length===1&&cn[0]===e)opts.push([d,1,{kind:'extend',x,y,conns:[e,d],train:i}]);
      else opts.push([d,3,{kind:'track',x,y,conns:[e,d],train:i}])}
     break}
@@ -2805,7 +2811,7 @@ const TOOLS=[
  {id:'nature',kid:1,label:()=>'Trees',hint:'Tap to put trees and animals. Tap one to change it.'},
  {id:'gem',kid:1,label:()=>'Gems',hint:'Tap to put gems on the way'},
  {id:'hide',label:()=>'Hide',hint:'Tap track the player must draw for themselves'},
- {id:'spin',label:()=>'Spinner',hint:'Tap track to make it spin. Tap a spinner to turn it.'},
+ {id:'spin',label:()=>'Spinner',hint:'Tap track to make it spin. On an empty square, keep tapping to pick a straight or a curve.'},
  {id:'double',label:()=>'Double',hint:'Tap for a double curve. Tap it again to turn it.'},
  {id:'light',label:()=>'Light',hint:'Tap bolted track for a traffic light'},
  {id:'portal',label:()=>'Portal',hint:'Tap two squares for a pair of portals. Tap one to turn it.'},
@@ -3054,9 +3060,14 @@ function mkTap(p){
    if(e.t==='portal'){const ds=doorDirs(p.x,p.y);e.open=ds[(ds.indexOf(e.open)+1)%ds.length];sfx.turn();return}
    return;
   case 'spin':
-   if(e.t==='fixed'&&e.conns.length===2){const sh=straight(e.conns)?'s':'c';let rs=0;for(let q=0;q<4;q++)if(sameSet(rotConns(sh,q),e.conns)){rs=q;break}
+   if(e.t==='fixed'){const cn=e.conns.length===1?[e.conns[0],opp(e.conns[0])]:e.conns,sh=straight(cn)?'s':'c';let rs=0;
+    for(let q=0;q<4;q++)if(sameSet(rotConns(sh,q),cn)){rs=q;break}
     M.cells[k]={t:'rot',shape:sh,rotSol:rs,rot:(rs+1)%4,gem:!!e.gem};sfx.turn();return}
-   if(e.t==='rot'){e.rot=e.shape==='d'?e.rot^1:(e.rot+1)%4;sfx.turn();return}
+   if(e.t==='rot'){
+    if(e.shape!=='d'&&!(e.rotSol>=0)){   // a spinner on a square of its own: straight both ways, then a curve all four ways round
+     if(e.shape==='s'&&e.rot%2===0)e.rot=1;else if(e.shape==='s'){e.shape='c';e.rot=0}else if(e.rot<3)e.rot++;else{e.shape='s';e.rot=0}}
+    else e.rot=e.shape==='d'?e.rot^1:(e.rot+1)%4;
+    sfx.turn();return}
    if(e.t==='empty'){M.cells[k]={t:'rot',shape:'s',rot:0,gem:!!e.gem};sfx.turn();return}
    toast('Spinners go on track or empty squares');sfx.nope();return;
   case 'double':
@@ -3064,7 +3075,7 @@ function mkTap(p){
    if(e.t==='empty'||e.t==='fixed'||e.t==='rot'){if(e.t==='fixed')mkUnlink(k,[]);M.cells[k]={t:'rot',shape:'d',rot:0,gem:!!e.gem};sfx.turn();return}
    toast('Double curves go on track or empty squares');sfx.nope();return;
   case 'light':
-   if(e.t==='fixed'&&e.conns.length===2){e.sig=!e.sig;e.hide=false;e.tun=false;if(e.sig)e.gem=false;sfx.light(!!e.sig);return}
+   if(e.t==='fixed'){e.sig=!e.sig;e.hide=false;e.tun=false;if(e.sig)e.gem=false;sfx.light(!!e.sig);return}
    toast(W('Traffic lights go on bolted track'));sfx.nope();return;
   case 'portal':{
    if(e.t==='portal'){const ds=doorDirs(p.x,p.y);e.open=ds[(ds.indexOf(e.open)+1)%ds.length];sfx.turn();return}
@@ -3103,10 +3114,10 @@ function mkPaint(p,tap){
    if(e.t==='empty'&&!e.gem)return;
    mkClear(k,false);sfx.click();return;
   case 'hide':
-   if(e.t!=='fixed'||e.conns.length!==2){if(tap){toast('Hide works on bolted track');sfx.nope()}return}
+   if(e.t!=='fixed'){if(tap){toast('Hide works on bolted track');sfx.nope()}return}
    if(first&&S)S.paint=!e.hide;{const v=S?S.paint:!e.hide;e.hide=v;if(v){e.sig=false;e.tun=false}}sfx.click();return;
   case 'tunnel':
-   if(!((e.t==='fixed'&&e.conns.length===2)||e.t==='switch')){if(tap){toast('Tunnels go over bolted track');sfx.nope()}return}
+   if(!(e.t==='fixed'||e.t==='switch')){if(tap){toast('Tunnels go over bolted track');sfx.nope()}return}
    if(first&&S)S.paint=!e.tun;{const v=S?S.paint:!e.tun;e.tun=v;if(v){e.hide=false;e.sig=false;e.gem=false}}sfx.click();return;
  }
 }
