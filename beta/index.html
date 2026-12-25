@@ -48,6 +48,9 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 #task{font-size:16px;opacity:.9}
 #main{flex:1;display:flex;flex-direction:column;min-height:0}
 #stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:10px}
+#clk{position:absolute;top:10px;left:10px;width:72px;height:72px;display:none;pointer-events:none;z-index:1}#clk.side{top:50%;transform:translateY(-50%)}
+.clkwin{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:20px;margin:-4px 0 12px}.clkwin svg{width:48px;height:48px}
+.lb small svg{width:13px;height:13px;vertical-align:-2px;margin-left:2px}
 #cv{touch-action:none;border-radius:20px;box-shadow:0 6px 0 #3e8a3e,0 10px 30px rgba(0,0,0,.18);display:block}
 #ctl{display:flex;gap:12px;justify-content:center;align-items:center;padding:10px 12px 14px}
 .big{height:76px;min-width:76px;border-radius:24px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:22px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
@@ -101,7 +104,7 @@ body.making #mkbar{display:flex}
   <button class="round" id="snd" aria-label="Sound on or off"></button>
  </header>
  <div id="main">
-  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <div id="stage"><canvas id="cv"></canvas><canvas id="clk" aria-hidden="true"></canvas><div id="toast"></div></div>
   <div id="ctl">
    <button class="big" id="clear" aria-label="Clear track"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg></button>
    <button class="big" id="help" aria-label="Help me"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg></button>
@@ -259,10 +262,10 @@ function makeDescs(r,n,G,nd,l){
 }
 
 const PIRATE={name:'Pirates!',badge:'Pirates!',c:'#2b2b2b',d:'#c62828',l:'#5c5c5c',pirate:true};
-const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals','Switch in Time'];
-const ORDER=[1,2,3,4,7,8,5];                    // kids' stages in the order shown
-const NEXT={1:2,2:3,3:4,4:7,7:8,8:5};
-const SNUM={1:1,2:2,3:3,4:4,7:5,8:6,5:7};          // number shown to the player
+const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals','Switch in Time',null,'Beat the Clock','Rolling Start'];
+const ORDER=[1,2,3,4,7,8,5,10,11];                    // kids' stages in the order shown
+const NEXT={1:2,2:3,3:4,4:7,7:8,8:10,10:11,11:5};
+const SNUM={1:1,2:2,3:3,4:4,7:5,8:6,5:7,10:8,11:9};          // number shown to the player
 const PCOL=[{c:'#8e24aa',l:'#e1bee7'},{c:'#ff6f00',l:'#ffe0b2'},{c:'#00acc1',l:'#b2ebf2'},{c:'#e91e63',l:'#f8bbd0'}];
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const opp=d=>(d+2)%4;
@@ -313,6 +316,18 @@ function cfg(s,l){
   const size=l<=6?6:l<=14?7:8,trains=l<11?1:2;
   return Object.assign({},base,{size,trains,portals:true,decoyPortal:l>=8,L:Math.max(5,Math.round(size*size*(.22+l*.005)/trains)),fixedFrac:Math.max(.08,.4-l*.015),
    rotFrac:Math.min(.4,.1+l*.015),switches:l<12?0:1,obstacleFrac:Math.min(.5,.2+l*.012),gems:Math.min(1+Math.floor(l/4),5),maxCars:l>=8?2:1,tunnelChance:.5});
+ }
+ if(s===10){ // Beat the Clock: a bit of everything from the stages before, with a clock to beat
+  const k=l%4,size=l<=5?5:l<=13?6:7,trains=l<8?1:2;
+  return Object.assign({},base,{size,trains,timed:'kid',L:Math.max(4,Math.round(size*size*(.22+l*.005)/trains)),
+   fixedFrac:Math.max(.12,.42-l*.014),rotFrac:k===1?0:Math.min(.5,.18+l*.016),switches:l<6?0:1,crossing:trains>1&&k===3,maxCars:l>=10?2:1,
+   obstacleFrac:Math.min(.5,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5),tunnelChance:.4});
+ }
+ if(s===11){ // Rolling Start: the train sets off by itself, so fix the track in front of it as it goes
+  const size=l<=5?5:l<=13?6:7,trains=l<14?1:2;   // with two trains, the second one sets off a few seconds after the first
+  return Object.assign({},base,{size,trains,rolling:true,rollGap:trains>1?5:0,speed:trains>1?Math.min(.62,.48+(l-14)*.02):Math.min(.75,.4+l*.025),startFixed:l<=10?2:1,
+   L:Math.max(5,Math.round(size*size*(.2+l*.006)/trains)),fixedFrac:l<=3?.2:Math.max(.15,.35-l*.01),rotFrac:l<=3?0:Math.min(.45,.12+l*.02),
+   switches:l<9?0:1,obstacleFrac:Math.min(.45,.15+l*.012),gems:Math.min(1+Math.floor(l/4),5),maxCars:l>=12?2:1,tunnelChance:0});
  }
  if(s===1)return Object.assign({},base,params1(l),{maxCars:l>=10?2:1,tunnelChance:l>=3?.5:0});
  if(s===2){const size=l<=5?5:l<=12?6:7,trains=l<11?1:2,total=Math.max(3,Math.round(size*size*(0.2+l*0.006)));
@@ -472,6 +487,42 @@ function makeCrossPair(r,size,occ,LA){
  return null;
 }
 
+// squares a second a train goes at speed 1 (the game's SPEED)
+const TRAIN_V=1.6;
+// turns still needed to set a spinner the right way
+function turnsTo(c){if(c.shape==='d')return (c.rot%2)!==c.rotSol?1:0;const m=c.shape==='s'?2:4;return ((c.rotSol-c.rot)%m+m)%m}
+// what the answer still needs: taps (turning, flipping, lights, changes on the way) and squares to draw
+function workNeeded(o){
+ const seen=new Set();let taps=0,draw=0;
+ for(const P of o.paths)for(let j=1;j<P.length-1;j++){const k=P[j].y*o.size+P[j].x;if(seen.has(k))continue;seen.add(k);const c=o.cells[k];
+  if(c.signal)taps++;
+  if(c.chg){taps+=Math.max(1,c.chg.req.length-1);continue}
+  if(c.t==='empty'&&c.sol){if(!(c.conns.length===2&&sameSet(c.conns,c.sol)))draw++;continue}
+  if(c.t==='rot'&&c.sol&&c.rotSol!==undefined){taps+=turnsTo(c);continue}
+  if(c.t==='switch'&&c.solSel!==undefined&&c.sel!==c.solSel)taps++;
+ }
+ return {taps,draw};
+}
+// seconds on the clock: a fair amount of time for what the answer needs (feel: 1.5 relaxed, 1 normal, .7 tight)
+function clockLimit(o,kind,feel){
+ const w=workNeeded(o),n=o.trains.length;
+ const t=kind==='grown'?40+5*w.taps+2.5*w.draw+20*(n-1):18+3.5*w.taps+2*w.draw+8*(n-1)+o.size;
+ return Math.max(kind==='grown'?60:25,Math.round(t*(feel||1)/5)*5);
+}
+// Rolling start: the trains set off after ROLL_LEAD seconds. Can a quick (not superhuman) player keep ahead of them?
+const ROLL_LEAD=3;
+function rollOK(o){
+ const v=TRAIN_V*(o.speed||1),jobs=[],seen=new Set();
+ o.paths.forEach((P,i)=>{for(let j=1;j<P.length-1;j++){const k=P[j].y*o.size+P[j].x;if(seen.has(k))continue;seen.add(k);const c=o.cells[k];
+  let w=0;
+  if(c.t==='empty'&&c.sol)w=.9;                                   // draw it
+  else if(c.t==='rot'&&c.sol&&c.rotSol!==undefined)w=1+.5*turnsTo(c);   // find it and turn it
+  else if(c.t==='switch'&&c.sel!==c.solSel)w=1.2;                 // flip the points
+  if(w)jobs.push({t:ROLL_LEAD+i*(o.rollGap||0)+(j-.92)/v,w})}});   // the train decides on square j when it gets there
+ jobs.sort((a,b)=>a.t-b.t);let done=0;
+ for(const q of jobs){done+=q.w;if(done>q.t-.8)return false}
+ return true;
+}
 function genLevel(s,l,G){
  const p=cfg(s,l);
  for(let tries=0;tries<400;tries++){
@@ -543,6 +594,7 @@ function genLevel(s,l,G){
   // pass 2: which squares are drawn, spun, switched or bolted down
   routes.forEach((rt,i)=>{
    const P=rt.path,L=P.length-2,free=[];
+   for(let j=1;j<=Math.min(p.startFixed||0,L);j++){const c=at(P[j].x,P[j].y);if(c.t==='empty'&&c.sol){c.t='fixed';c.conns=c.sol.slice()}}
    for(let j=1;j<=L;j++){const c=at(P[j].x,P[j].y);if(c.t==='empty'&&c.sol)free.push(c)}
    shuffle(free,r);
    const nsw=Math.floor(p.switches/routes.length)+(i<p.switches%routes.length?1:0);
@@ -631,9 +683,12 @@ function genLevel(s,l,G){
    }
    return 1;
   });
-  return {s,l,speed:p.speed||1,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
+  const out={s,l,speed:p.speed||1,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
    trains:routes.map((x,i)=>({friend:pick[i],cars:cars[i],depot:x.depot,dir:x.dir,station:x.path[x.path.length-1]})),
-   tunnels,pirates:loop?[{loop:loop.map(c=>({x:c.x,y:c.y})),start:Math.floor(r()*loop.length),cars:p.pirateCars}]:[]};
+   tunnels,pirates:loop?[{loop:loop.map(c=>({x:c.x,y:c.y})),start:Math.floor(r()*loop.length),cars:p.pirateCars}]:[],
+   timed:p.timed||null,rolling:!!p.rolling,rollGap:p.rollGap||0};
+  if(p.rolling&&!rollOK(out))continue;   // too much to do before the train gets there: try another layout
+  return out;
  }
  return null;
 }
@@ -901,7 +956,7 @@ const MADE_MAX_TRAINS=4,PSPEEDS=[.55,.7,.85];
 const TRAIN_COLS=[0,2,3,6,1,5,4,7];
 function newMade(size,kid){
  const cells=[];for(let k=0;k<size*size;k++)cells.push({t:'empty',conns:[],gem:false});
- return {size,kid:!!kid,title:'',tricky:kid?0:0,mustGems:false,pspeed:1,trains:[],pir:[],cells};
+ return {size,kid:!!kid,title:'',tricky:kid?0:0,mustGems:false,pspeed:1,clock:0,trains:[],pir:[],cells};
 }
 const mask=a=>a.reduce((m,d)=>m|1<<d,0);
 // a little pseudo-random number for each square, so scenery looks the same every time
@@ -916,7 +971,7 @@ function utf8(s){try{return unescape(encodeURIComponent(s))}catch(e){return ''}}
 function unutf8(s){try{return decodeURIComponent(escape(s))}catch(e){return ''}}
 const CODE_VER=1;
 function encodeMade(M){
- const n=M.size,b=[CODE_VER,n,(M.kid?1:0)|(M.mustGems?2:0)|((M.tricky||0)&3)<<2|((M.pspeed===undefined?1:M.pspeed)&3)<<4];
+ const n=M.size,b=[CODE_VER,n,(M.kid?1:0)|(M.mustGems?2:0)|((M.tricky||0)&3)<<2|((M.pspeed===undefined?1:M.pspeed)&3)<<4|((M.clock||0)&3)<<6];
  // the name: at most 60 bytes
  let tt=String(M.title||'').slice(0,40),t=utf8(tt);while(t.length>60){tt=tt.slice(0,-1);t=utf8(tt)}b.push(t.length);for(let i=0;i<t.length;i++)b.push(t.charCodeAt(i)&255);
  const at=k=>M.cells[k];
@@ -947,7 +1002,7 @@ function decodeMade(code){
  let p=0;const get=()=>p<b.length-1?b[p++]:-1;
  if(get()!==CODE_VER)return null;
  const n=get();if(n<4||n>10)return null;
- const f=get(),M=newMade(n,f&1);M.mustGems=!!(f&2);M.tricky=f>>2&3;M.pspeed=Math.min(2,f>>4&3);
+ const f=get(),M=newMade(n,f&1);M.mustGems=!!(f&2);M.tricky=f>>2&3;M.pspeed=Math.min(2,f>>4&3);M.clock=f>>6&3;
  const tl=get();if(tl<0||tl>60)return null;let t='';for(let i=0;i<tl;i++)t+=String.fromCharCode(get());M.title=unutf8(t).replace(/[<>&"'`\\]/g,'').slice(0,40);
  const T=get();if(T<0||T>MADE_MAX_TRAINS)return null;const tr=[];
  for(let i=0;i<T;i++){const a=get(),d=get(),dir=get(),st=get();if(st<0)return null;tr.push({col:Math.min(12,a&15),cars:(a>>4&3)+1,d,dir:dir&3,st});M.trains.push({col:Math.min(12,a&15),cars:(a>>4&3)+1})}
@@ -1158,7 +1213,7 @@ function adviseLevel(V,R){
 /* ---------- state ---------- */
 // Test version: its own storage. On first run it copies progress from the main game, and never writes back to it.
 const SAVE_KEY='railway-beta-v1';
-let save={prog:{1:1},stars:{},muted:false,seen:{},all:false,cur:null,learn:{what:'letters',max:10,lcase:'lower',dots:false}};
+let save={prog:{1:1},stars:{},clocks:{},best:{},gclock:false,muted:false,seen:{},all:false,cur:null,learn:{what:'letters',max:10,lcase:'lower',dots:false}};
 try{
  const s=JSON.parse(localStorage.getItem(SAVE_KEY));
  const main=s&&s.prog?null:JSON.parse(localStorage.getItem('finleys-railway-v2'));
@@ -1169,6 +1224,7 @@ try{
 }catch(e){}
 if(save.learn&&'tricky' in save.learn){save.learn.lcase=save.learn.tricky?'mix':'lower';save.learn.dots=!!save.learn.tricky;delete save.learn.tricky}
 save.learn=Object.assign({what:'letters',max:10,lcase:'lower',dots:false},save.learn);
+if(!save.clocks||typeof save.clocks!=='object')save.clocks={};if(!save.best||typeof save.best!=='object')save.best={};
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
 const prog=s=>save.prog[s]||1;
 const stageOpen=s=>true;   // test version: every stage is open
@@ -1222,16 +1278,26 @@ const sfx={
  win(){[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,.25,'triangle',.12,i*.13))},
  nope(){tone(200,.12,'triangle',.06)},
  cue(){tone(1046,.12,'sine',.12);tone(1318,.12,'sine',.12,.12);tone(1568,.2,'sine',.12,.24)},
- warp(){tone(300,.35,'sine',.1,0,1200);tone(600,.3,'triangle',.05,.05,1600)}
+ warp(){tone(300,.35,'sine',.1,0,1200);tone(600,.3,'triangle',.05,.05,1600)},
+ tick(){tone(1250,.035,'square',.035)}
 };
 function speak(t){if(save.muted||!t)return;try{const u=new SpeechSynthesisUtterance(String(t));u.lang='en-GB';u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function drawSnd(){$('snd').innerHTML=save.muted?'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'}
 
 /* ---------- layout ---------- */
+let CLK=72;   // the clock's size on screen: bigger on bigger screens
+// room for the board: a timed level keeps a strip for the clock above the board (or beside it on a wide screen)
+function boardRoom(){
+ const st=$('stage'),clock=!!(LV&&LV.clock&&LV.clock.kind!=='roll');let w=st.clientWidth-20,h=st.clientHeight-20,side=false;
+ if(clock){CLK=Math.round(Math.max(72,Math.min(110,Math.min(w,h)*.14)));side=w>h+CLK;if(side)w-=CLK+6;else h-=CLK+6}
+ return {w,h,side,clock};
+}
 function resize(){
  if(!LV)return;
- const st=$('stage'),w=st.clientWidth-20,h=st.clientHeight-20;
- cs=Math.floor(Math.max(160,Math.min(w,h))/LV.size);
+ const st=$('stage'),R=boardRoom(),k=$('clk');
+ st.style.paddingTop=R.clock&&!R.side?(CLK+16)+'px':'';st.style.paddingLeft=R.clock&&R.side?(CLK+16)+'px':'';
+ k.style.display=R.clock?'block':'none';k.classList.toggle('side',R.side);k.style.width=k.style.height=CLK+'px';
+ cs=Math.floor(Math.max(160,Math.min(R.w,R.h))/LV.size);
  dpr=Math.min(window.devicePixelRatio||1,2.5);
  for(let k=0;k<8&&cs>10&&Math.abs(cs*dpr-Math.round(cs*dpr))>.01;k++)cs--;   // every square's edge on a whole screen pixel: no seams between pieces
  const W=cs*LV.size;
@@ -1239,7 +1305,7 @@ function resize(){
 }
 window.addEventListener('resize',resize);
 // if the space for the board gets smaller without the window changing size (a longer hint, say), shrink the board to fit
-function fitBoard(){if(!LV)return;const st=$('stage'),W=cs*LV.size;if(W>st.clientWidth-19||W>st.clientHeight-19)resize()}
+function fitBoard(){if(!LV)return;const R=boardRoom(),W=cs*LV.size;if(W>R.w+1||W>R.h+1)resize()}
 if(window.ResizeObserver)try{new ResizeObserver(()=>fitBoard()).observe($('stage'))}catch(e){}
 
 /* ---------- level flow ---------- */
@@ -1253,11 +1319,15 @@ const INTRO={
  '2-12':['Double curves','Some round pieces have two curves. Turn them so the curves point the right way. A train can use both curves, but only one train fits on a square at a time.'],
  '7-1':['Magic portals','A train that goes into a portal pops out of the other portal of the same colour. Trains can only go in through the open side.'],
  '6-1':['Grown-ups','Harder puzzles in the spirit of the classic rail maze games. Every gem must be collected before the trains get home, routes cross over themselves, and each use of Help costs a star.'],
+ '10-1':['Beat the clock','Get the track ready before the clock runs out, then press GO to win a clock star. If the time runs out, the whistle blows and the train sets off anyway!'],
+ '11-1':['Rolling start','This time the train sets off by itself after a count of three. Draw and turn the track in front of it before it gets there!'],
  '0-1':['Matching trains','Take each train to the station with the same letter, number or picture. Some stations are tricksters! Tap a train or a station to hear it.']
 };
 function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
 function loadLevel(s,l,quiet){
- LV=genLevel(s,l,gameOpts(s));applySanta();applyRoad();mode='edit';$('edb').style.display='none';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ LV=genLevel(s,l,gameOpts(s));applySanta();applyRoad();mode='edit';
+ if(s===6&&save.gclock)LV.timed='grown';
+ setClock();$('edb').style.display='none';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
  if(s>=1&&s!==6)save.cur={s,l};persist();
  $('lvl').textContent=s===0?`${save.learn.what==='pictures'?'Pictures':save.learn.what==='numbers'?'Numbers':save.learn.what==='both'?'Letters and numbers':'Letters'} · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
  const ns=LV.trains.map(t=>t.friend.name);
@@ -1270,13 +1340,59 @@ function loadLevel(s,l,quiet){
  if(quiet){}
  else if(INTRO[key]&&!save.seen[key]){save.seen[key]=1;persist();showModal(`<h2>${INTRO[key][0]}</h2><p>${INTRO[key][1]}</p><div class="row"><button class="pill" data-a="ok">OK!</button></div>`)}
  else if(s===1&&l<=2)toast('Draw track with your finger from the shed to the station');
+ else if(LV.rolling)toast('Get ready! The train sets off by itself');
 }
-function setGo(){const g=$('go');if(mode==='edit'){g.textContent='GO!';g.classList.remove('stop')}else{g.textContent='STOP';g.classList.add('stop')}}
+function setGo(){const g=$('go'),C=LV&&LV.clock;
+ if(mode==='edit'){g.textContent=C&&C.kind==='roll'&&C.left>0?String(Math.ceil(C.left)):'GO!';g.classList.remove('stop')}else{g.textContent='STOP';g.classList.add('stop')}}
+/* ---------- the clock ---------- */
+// Timed levels: the clock runs while you get the track ready. Press GO before it runs out (children win a clock star,
+// grown-ups set a best time). When it runs out, the whistle blows and the trains set off on whatever track is there.
+// Rolling start: a count of three, then the trains set off by themselves and you fix the track as they go.
+function setClock(){
+ LV.clock=null;
+ if(LV.rolling)LV.clock={kind:'roll',limit:ROLL_LEAD};
+ else if(LV.timed)LV.clock={kind:LV.timed,limit:LV.timedLimit||clockLimit(LV,LV.timed,LV.timedFeel)};
+ if(LV.clock){LV.clock.left=LV.clock.limit;LV.clock.beat=false;LV.clock.used=null}
+}
+const clockPaused=()=>MK.on||$('modal').classList.contains('on')||$('title').classList.contains('on')||$('levels').classList.contains('on');
+function tickClock(dt){
+ const C=LV&&LV.clock;if(!C||mode!=='edit'||clockPaused())return;
+ const was=C.left;C.left=Math.max(0,C.left-dt);
+ if(Math.ceil(C.left)<Math.ceil(was)){if(C.kind==='roll'||C.left<5)sfx.tick();if(C.kind==='roll')setGo()}
+ if(C.left<=0){sfx.whistle();toast(C.kind==='roll'?'Off they go!':"Time's up! Off they go!");startRun(true)}
+}
+const fmtT=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+(t%60<10?'0':'')+t%60};
+function drawClock(){
+ const C=LV&&LV.clock;if(!C||C.kind==='roll')return;
+ const el=$('clk'),S=CLK,r=dpr,px=Math.round(S*r);if(el.width!==px){el.width=px;el.height=px}
+ const g=el.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,S,S);
+ const f=C.limit?C.left/C.limit:0,cx=S/2,cy=S/2,R=S/2-4,low=mode==='edit'&&C.left>0&&C.left<=5&&!clockPaused();
+ g.save();if(low){g.translate(cx,cy);g.rotate(Math.sin(tNow*26)*.07);g.translate(-cx,-cy)}
+ g.fillStyle='#1b3a5c';g.beginPath();g.arc(cx,cy,R+3,0,7);g.fill();          // a station clock
+ g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+ if(f>0){g.fillStyle=f>.5?'#43a047':f>.25?'#ffb300':'#e53935';                // the time left: a slice that gets smaller
+  g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R-3,-Math.PI/2,-Math.PI/2+f*Math.PI*2);g.closePath();g.fill()}
+ g.strokeStyle='#1b3a5c';g.lineCap='round';
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,l=i%3?R*.12:R*.22;g.lineWidth=i%3?1.4:2.6;g.beginPath();g.moveTo(cx+Math.cos(a)*(R-2),cy+Math.sin(a)*(R-2));g.lineTo(cx+Math.cos(a)*(R-2-l),cy+Math.sin(a)*(R-2-l));g.stroke()}
+ const a=-Math.PI/2+f*Math.PI*2;g.strokeStyle='#c62828';g.lineWidth=2.6;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(a)*(R-7),cy+Math.sin(a)*(R-7));g.stroke();
+ g.fillStyle='#c62828';g.beginPath();g.arc(cx,cy,3.6,0,7);g.fill();
+ g.restore();
+ if(C.kind==='grown'){const txt=fmtT(C.left);g.font='700 '+Math.round(S*.19)+'px Fredoka,ui-rounded,"Trebuchet MS",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const tw=g.measureText(txt).width+S*.14,th=S*.25,y=cy+R*.36;g.fillStyle='rgba(255,255,255,.94)';g.beginPath();
+  if(g.roundRect)g.roundRect(cx-tw/2,y-th/2,tw,th,th/2);else g.rect(cx-tw/2,y-th/2,tw,th);g.fill();g.fillStyle='#1b3a5c';g.fillText(txt,cx,y+.5)}
+}
+// a clock with a star: what children win for beating the clock
+function clockSvg(on){return `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="${on?'#fff':'#f1f3f5'}" stroke="${on?'#1b3a5c':'#c8ced6'}" stroke-width="2.2"/>`+
+ (on?'<path d="M12 12 L12 2 A10 10 0 0 1 21.5 15 Z" fill="#43a047"/>':'')+`<path d="M12 12V6.5M12 12l3.5 2" stroke="${on?'#c62828':'#c8ced6'}" stroke-width="2" stroke-linecap="round"/>`+
+ (on?'<path d="M19 1.5l1.3 2.6 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4z" fill="#ffc400" stroke="#e0a000" stroke-width=".8"/>':'')+'</svg>'}
 let toastT=0;function toast(m){const t=$('toast');t.textContent=W(m);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)}
 
 /* ---------- input ---------- */
+// you can draw before GO, and on a rolling start while the trains are going too (but not under a train)
+const canDraw=()=>mode==='edit'||(mode==='run'&&!!LV&&!!LV.rolling);
 function connect(A,B){
  if(!A||!B)return;const d=dirBetween(A,B);if(d<0)return;
+ if(mode==='run'&&(busy(A)||busy(B)))return;
  if(A.t==='ob'||B.t==='ob')return;
  if(!(drawable(A)||accepts(A,d)))return;
  if(!(drawable(B)||accepts(B,opp(d))))return;
@@ -1319,13 +1435,13 @@ on(cv,'pointerdown',e=>{
  if(MK.on){mkDown(e);e.preventDefault();return}
  if(mode==='crashed'||mode==='won')resetRun();
  const c=evCell(e,false);if(!c)return;
- dragId=e.pointerId;dragCell=c;dragMoved=false;dragLast=mode==='edit'?c:null;
+ dragId=e.pointerId;dragCell=c;dragMoved=false;dragLast=canDraw()?c:null;
  try{cv.setPointerCapture(e.pointerId)}catch(_){}
  e.preventDefault();
 });
 on(cv,'pointermove',e=>{
  if(MK.on)return mkMove(e);
- if(e.pointerId!==dragId||!dragLast||mode!=='edit')return;
+ if(e.pointerId!==dragId||!dragLast||!canDraw())return;
  const c=evCell(e,true);if(!c||c===dragLast)return;
  let cur=dragLast,g=0;
  while((cur.x!==c.x||cur.y!==c.y)&&g++<20){
@@ -1338,8 +1454,8 @@ function endDrag(e){
  if(MK.on)return mkUp(e);
  if(e.pointerId!==dragId)return;
  const c=dragCell;
- if(!dragMoved&&c&&!tapCell(c)&&mode==='edit'){
-  if(drawable(c)&&c.conns.length){clearCell(c);sfx.click()}
+ if(!dragMoved&&c&&!tapCell(c)&&canDraw()){
+  if(drawable(c)&&c.conns.length&&!(mode==='run'&&busy(c))){clearCell(c);sfx.click()}
   else if(c.t==='fixed'||c.t==='cross'||c.t==='ploop'){toast('That track is bolted down');sfx.nope()}
  }
  dragId=null;dragCell=null;dragLast=null;
@@ -1347,10 +1463,10 @@ function endDrag(e){
 on(cv,'pointerup',endDrag);on(cv,'pointercancel',endDrag);
 
 /* ---------- running trains ---------- */
-const SPEED=1.6,CAR=.62;
+const SPEED=TRAIN_V,CAR=.62;
 const OBN=['a tree','a big rock','the pond','the flowers','a sheep'];
 function makeRuns(state){
- const out=LV.trains.map((t,i)=>({i,cars:t.cars||1,segs:[{x:t.depot.x,y:t.depot.y,entry:opp(t.dir),exit:t.dir}],s:.92,state,stopAt:null,puff:0,shake:0,waitCell:null,waitT:0}));
+ const out=LV.trains.map((t,i)=>({i,cars:t.cars||1,segs:[{x:t.depot.x,y:t.depot.y,entry:opp(t.dir),exit:t.dir}],s:.92,state,stopAt:null,puff:0,shake:0,waitCell:null,waitT:0,wait:LV.rolling?i*(LV.rollGap||0):0}));
  for(const p of LV.pirates){
   const n=p.loop.length,L=p.loop,seg=i=>{const c=L[(i%n+n)%n];return{x:c.x,y:c.y,entry:dirBetween(c,L[((i-1)%n+n)%n]),exit:dirBetween(c,L[((i+1)%n+n)%n])}};
   const pc=p.cars||1,segs=[];for(let k=pc;k>=0;k--)segs.push(seg(p.start-k));
@@ -1358,7 +1474,8 @@ function makeRuns(state){
  }
  return out;
 }
-function startRun(){
+function startRun(auto){
+ const C=LV.clock;if(C&&!auto&&C.kind!=='roll'&&C.left>0){C.beat=true;C.used=C.limit-C.left}
  mode='run';nagged=false;
  LV.cells.forEach(c=>c.got=false);chgReset();
  runs=makeRuns('run');
@@ -1366,6 +1483,7 @@ function startRun(){
 }
 function resetRun(){
  mode='edit';runs=[];
+ if(LV.clock){LV.clock.left=LV.clock.limit;LV.clock.beat=false;LV.clock.used=null}
  LV.cells.forEach(c=>{c.got=false;if(c.signal)c.signal.red=true});chgReset();
  closeModal();setGo();
 }
@@ -1424,6 +1542,7 @@ function updateRuns(dt){
  for(const tr of runs){
   tr.shake=Math.max(0,tr.shake-dt*1.5);
   if(tr.state!=='run')continue;
+  if(tr.wait>0){tr.wait-=dt;if(tr.wait<=0){sfx.whistle();speak(LV.trains[tr.i].friend.say)}continue}   // rolling start: waiting for its turn to set off
   if(tr.waitCell){
    if(tr.waitCell.signal.red){tr.waitT+=dt;if(tr.waitT>4&&!nagged){nagged=true;toast('Tap the red light when it is safe to go!')}continue}
    tr.waitCell=null;
@@ -1446,14 +1565,25 @@ function win(){
  if((LV.expert||LV.mustGems)&&got<tot){mode='run';const t=runs.find(o=>!o.pirate);return crash(t,`Everyone got home, but ${tot-got} gem${tot-got>1?'s were':' was'} missed. Every gem must be collected!`)}
  mode='won';
  const stars=LV.expert?(!LV.hints?3:LV.hints<=2?2:1):!tot||got===tot?3:got>=tot/2?2:1;
- if(LV.made)return winMade(stars);
+ const clk=clockResult(LV.made?null:LV.s+'-'+LV.l);
+ if(LV.made)return winMade(stars,clk);
  const {s,l}=LV,key=s+'-'+l;
  save.stars[key]=Math.max(save.stars[key]||0,stars);save.prog[s]=Math.max(prog(s),l+1);persist();
  sfx.win();
  for(let i=0;i<120;i++)particles.push({x:Math.random()*cs*LV.size,y:-10-Math.random()*cs*2,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:cs*.06,life:3,col:['#e53935','#ffd23f','#1e7be5','#2fb34a','#ec407a','#8e44ad'][i%6],rot:Math.random()*6,conf:1});
  const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join('');
  const stageDone=l===20&&!!NEXT[s];
- setTimeout(()=>{if(mode==='won')showModal(`<h2>${stageDone?'Stage complete!':'Hooray!'}</h2><p>${stageDone?`Stage ${SNUM[NEXT[s]]}, ${STAGES[NEXT[s]]}, is open!`:(s===0?(ns.length===1?'The train is':'All the trains are'):ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are')+' home!'}</p><div class="stars">${st}</div>${stars<3?`<p style="font-size:17px">${LV.expert?'Solve it without help for 3 stars':'Pick up all the gems for 3 stars'}</p>`:''}<div class="row"><button class="pill alt" data-a="again">Again</button><button class="pill" data-a="next">Next</button></div>`)},900);
+ setTimeout(()=>{if(mode==='won')showModal(`<h2>${stageDone?'Stage complete!':'Hooray!'}</h2><p>${stageDone?(s===11?'You have done every stage! Super Mix never runs out.':`Stage ${SNUM[NEXT[s]]}, ${STAGES[NEXT[s]]}, is open!`):(s===0?(ns.length===1?'The train is':'All the trains are'):ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are')+' home!'}</p><div class="stars">${st}</div>${clk}${stars<3?`<p style="font-size:17px">${LV.expert?'Solve it without help for 3 stars':'Pick up all the gems for 3 stars'}</p>`:''}<div class="row"><button class="pill alt" data-a="again">Again</button><button class="pill" data-a="next">Next</button></div>`)},900);
+}
+// what the clock adds to the Hooray box (and saves): key is the level's name in the save, or null for a made level
+function clockResult(key){
+ const C=LV.clock;if(!C||C.kind==='roll')return '';
+ if(C.kind==='kid'){if(C.beat){if(key){save.clocks[key]=1;persist()}return `<p class="clkwin">${clockSvg(true)}You beat the clock!</p>`}
+  return '<p style="font-size:17px">Press GO before the clock runs out for a clock star</p>'}
+ if(!C.beat)return '<p style="font-size:17px">The time ran out, but everyone got home!</p>';
+ const t=Math.ceil(C.used),b=key?save.best[key]:null;
+ if(key&&(!b||t<b)){save.best[key]=t;persist()}
+ return `<p class="clkwin">${clockSvg(true)}${fmtT(t)}${b&&t<b?' · a new best!':b?' · best '+fmtT(b):''}</p>`;
 }
 function starSvg(on){return `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?'#ffc400':'#e3e7ec'}" stroke="${on?'#e0a000':'#c8ced6'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`}
 
@@ -1474,7 +1604,19 @@ function needsFix(c){
  if(c.t==='rot')return !sameSet(c.conns,c.sol);
  return false;
 }
+function fixCell(c){
+ if(c.t==='empty'){clearCell(c);c.conns=c.sol.slice();for(const d of c.sol){const nb=cellAt(c.x+DX[d],c.y+DY[d]);if(drawable(nb)&&!nb.conns.includes(opp(d))&&!(mode==='run'&&busy(nb)))addConn(nb,opp(d))}}
+ else if(c.t==='rot'){c.rot=c.rotSol;c.conns=rotConns(c.shape,c.rot);c.anim=1}
+ else if(c.t==='switch')c.sel=c.solSel;
+}
 function hint(){
+ if(LV.rolling&&mode==='run'){
+  const gone=new Set();for(const o of runs)for(const g of o.segs)gone.add(g.y*LV.size+g.x);
+  for(const P of LV.paths)for(let j=1;j<P.length-1;j++){const c=cellAt(P[j].x,P[j].y);
+   if(gone.has(c.y*LV.size+c.x)||busy(c)||!needsFix(c))continue;
+   fixCell(c);hintFx={c,t:1.6};sfx.gem();LV.hints=(LV.hints||0)+1;$('help').classList.remove('glow');return}
+  return;
+ }
  if(mode!=='edit')resetRun();
  if(LV.made&&LV.made.solved===undefined){   // made levels: work the answer out the first time Help is pressed
   const V=madeToLV(LV.made.M,madeDescs(LV.made.M),true),R=solveLevel(V,{budget:1500000});LV.made.solved=R.ok;if(R.ok)applySolution(LV,R)}
@@ -1482,9 +1624,7 @@ function hint(){
  for(const P of LV.paths)for(let j=1;j<P.length-1;j++){
   const c=cellAt(P[j].x,P[j].y);
   if(!needsFix(c))continue;
-  if(c.t==='empty'){clearCell(c);c.conns=c.sol.slice();for(const d of c.sol){const nb=cellAt(c.x+DX[d],c.y+DY[d]);if(drawable(nb)&&!nb.conns.includes(opp(d)))addConn(nb,opp(d))}}
-  else if(c.t==='rot'){c.rot=c.rotSol;c.conns=rotConns(c.shape,c.rot);c.anim=1}
-  else if(c.t==='switch')c.sel=c.solSel;
+  fixCell(c);
   hintFx={c,t:1.6};sfx.gem();LV.hints=(LV.hints||0)+1;$('help').classList.remove('glow');return;
  }
  toast(LV.cells.some(c=>c.signal)?'Press GO. Wait at the red light, then tap it when the way is clear!':'Your track looks great. Press GO!');
@@ -2187,7 +2327,7 @@ function render(dt){
  FLOW=null;
 }
 let last=performance.now();
-function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;tNow=t/1000;if(mode==='run')updateRuns(dt);else runs.forEach(r=>r.shake=Math.max(0,r.shake-dt*1.5));render(dt);drawTitle();requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;tNow=t/1000;if(mode==='run')updateRuns(dt);else runs.forEach(r=>r.shake=Math.max(0,r.shake-dt*1.5));tickClock(dt);render(dt);drawClock();drawTitle();requestAnimationFrame(loop)}
 
 /* ---------- skins: the same game drawn as trains, trams, ... ---------- */
 function drawObstacle(c){SK.obstacle(c)}
@@ -2723,7 +2863,7 @@ $('mcard').addEventListener('click',e=>{
  closeModal();
  if(k==='retry')resetRun();
  else if(k==='again'){if(LV.made)replayMade();else loadLevel(LV.s,LV.l)}
- else if(k==='next'){if(LV.l>=20&&NEXT[LV.s])loadLevel(NEXT[LV.s],1);else loadLevel(LV.s,LV.l+1)}
+ else if(k==='next'){if(LV.l>=20&&NEXT[LV.s])loadLevel(NEXT[LV.s],endless(NEXT[LV.s])?prog(NEXT[LV.s]):1);else loadLevel(LV.s,LV.l+1)}
  else if(k==='learn'){$('title').classList.remove('on');loadLevel(0,prog(0))}
 });
 function showLearn(){
@@ -2746,17 +2886,20 @@ function showNames(){
 function showLevels(){
  let h='';
  for(const s of ORDER.concat([6])){
-  h+=s===6?`<h3 class="sh">Grown-ups</h3><p class="lk">Hard puzzles for parents. Always open.</p>`:`<h3 class="sh">Stage ${SNUM[s]}: ${STAGES[s]}</h3>`;
+  h+=s===6?`<h3 class="sh">Grown-ups</h3><p class="lk">Hard puzzles for parents. Always open.</p><div class="row" style="justify-content:flex-start;margin:0 5px 6px"><button class="sg${save.gclock?' on':''}" data-gclock="1">${clockSvg(save.gclock).replace('<svg','<svg style="width:26px;height:26px;vertical-align:-6px;margin-right:6px"')}Against the clock</button></div>`:`<h3 class="sh">Stage ${SNUM[s]}: ${STAGES[s]}</h3>`;
   if(!stageOpen(s)){h+=`<p class="lk">Finish stage ${s===5||s===7?4:SNUM[s]-1} to open this one</p>`;continue}
   const hi=endless(s)?Math.max(40,prog(s)+10):20;h+='<div class="lg">';
   for(let l=1;l<=hi;l++){const st=save.stars[s+'-'+l]||0,cur=LV&&LV.s===s&&LV.l===l;
-   h+=`<button class="lb${cur?' cur':''}" data-s="${s}" data-l="${l}" ${levelOpen(s,l)?'':'disabled'}>${l}<small>${st?'★'.repeat(st)+'☆'.repeat(3-st):'&nbsp;'}</small></button>`}
+   const bt=s===6&&save.gclock?save.best[s+'-'+l]:0,ck=s===10&&save.clocks[s+'-'+l]?clockSvg(true):'';
+   h+=`<button class="lb${cur?' cur':''}" data-s="${s}" data-l="${l}" ${levelOpen(s,l)?'':'disabled'}>${l}<small>${s===6&&save.gclock?(bt?fmtT(bt):'&nbsp;'):(st?'★'.repeat(st)+'☆'.repeat(3-st):'&nbsp;')+ck}</small></button>`}
   h+='</div>';
  }
  $('lvlgrid').innerHTML=W(h);$('levels').classList.add('on');
  const cur=$('lvlgrid').querySelector('.cur');if(cur)cur.scrollIntoView({block:'center'});
 }
-$('lvlgrid').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b||b.disabled)return;$('levels').classList.remove('on');$('title').classList.remove('on');loadLevel(+b.dataset.s,+b.dataset.l)});
+$('lvlgrid').addEventListener('click',e=>{
+ if(e.target.closest('[data-gclock]')){const g=$('lvlgrid'),y=g.scrollTop;save.gclock=!save.gclock;persist();sfx.click();showLevels();g.scrollTop=y;return}
+ const b=e.target.closest('[data-l]');if(!b||b.disabled)return;$('levels').classList.remove('on');$('title').classList.remove('on');loadLevel(+b.dataset.s,+b.dataset.l)});
 $('lvclose').onclick=()=>$('levels').classList.remove('on');
 // Grown-ups: press and hold "Pick a level" for 3 seconds to open every stage.
 let holdT=0;
@@ -3211,7 +3354,8 @@ function mkTricky(R,V){
  showModal(`<h2>Ready!</h2><p>How do you want to play?</p><div class="row" style="flex-direction:column;align-items:center">
   <button class="pill" data-a="tr0" style="min-width:240px">\u{1F682} Just GO!</button>
   <button class="pill blue" data-a="tr1" style="min-width:240px">\u{1F9E9} Puzzle</button>
-  <button class="pill alt" data-a="tr2" style="min-width:240px">\u{2B50} Tricky puzzle</button></div>`);
+  <button class="pill alt" data-a="tr2" style="min-width:240px">\u{2B50} Tricky puzzle</button>
+  <button class="pill alt" data-a="tr3" style="min-width:240px">\u23F1\uFE0F Beat the clock</button></div>`);
 }
 function mkFinishTrack(){   // put the missing bits of track in, so the level is ready to go
  const R=MK.lastSol,M=MK.M,n=M.size;if(!R)return;mkPush(JSON.stringify(M));
@@ -3229,12 +3373,13 @@ function playMade(M,o){
  o=o||{};
  const V=madeToLV(M,madeDescs(M),true);applySantaTo(V);
  let R=o.sol||null;
- if(!R&&M.kid&&M.tricky)R=solveLevel(V,{budget:800000});
+ if(!R&&((M.kid&&M.tricky)||M.clock))R=solveLevel(V,{budget:800000});
  if(R&&R.ok){applySolution(V,R);if(M.kid&&M.tricky)kidify(V,R,M.tricky,strHash(encodeMade(M)))}
+ if(M.clock){V.timed=M.kid?'kid':'grown';V.timedFeel=[1,1.5,1,.7][M.clock];if(!(R&&R.ok))V.timedLimit=(M.kid?20:40)+M.size*(M.kid?4:10)}
  V.made={id:o.id||null,title:M.title,fromEd:!!o.fromEd,M:cloneMade(M),solved:R?R.ok:undefined};
  if(MK.on){mkSaveNow();MK.on=false;document.body.classList.remove('making')}
  closeModal();$('title').classList.remove('on');
- LV=V;applySanta();applyRoad();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;
+ LV=V;applySanta();applyRoad();mode='edit';runs=[];fails=0;particles=[];hintFx=null;nagged=false;setClock();
  $('lvl').textContent=M.title||'My level';$('task').textContent=madeTask(LV);
  $('help').classList.remove('glow');$('edb').style.display='';
  setGo();resize();
@@ -3334,6 +3479,7 @@ function showMkSettings(){
  if(!M.kid){
   h+=`<div class="opt"><b>Gems</b><div class="row">${seg('gems',0,'For stars',!M.mustGems)}${seg('gems',1,'Must get all',M.mustGems)}</div></div>`;
   if(M.trains.length)h+=`<div class="opt"><b>Carriages</b>${M.trains.map((t,i)=>`<div class="row" style="margin:6px 0;align-items:center"><span class="swatch" style="background:${PALETTE[t.col].c}"></span>${[1,2,3].map(c=>seg('cars'+i,c,String(c),(t.cars||1)===c)).join('')}</div>`).join('')}</div>`;
+  h+=`<div class="opt"><b>Clock</b><div class="row">${['Off','Relaxed','Normal','Tight'].map((l,i)=>seg('clock',i,l,(M.clock||0)===i)).join('')}</div><small>Press GO before the time runs out, or the trains set off anyway. The time is worked out from what the answer needs.</small></div>`;
   if(M.pir.length)h+=`<div class="opt"><b>Pirate train</b><div class="row">${['Slow','Medium','Fast'].map((l,i)=>seg('psp',i,l,M.pspeed===i)).join('')}</div><div class="row" style="margin-top:8px">${[1,2,3].map(c=>seg('pcars',c,c+(c>1?' carriages':' carriage'),(M.pir[0].cars||1)===c)).join('')}</div></div>`;
  }
  h+=`<div class="row" style="margin-top:14px"><button class="pill" data-a="mksetdone">Done</button></div>`;
@@ -3355,6 +3501,7 @@ function mkSetAction(b){
  if(k==='size'&&v!==M.size)mkResize(M,v);
  else if(k==='gems')M.mustGems=!!v;
  else if(k==='psp')M.pspeed=v;
+ else if(k==='clock')M.clock=v;
  else if(k==='pcars')M.pir.forEach(p=>p.cars=v);
  else if(k.indexOf('cars')===0){const i=+k.slice(4);if(M.trains[i])M.trains[i].cars=v}
  sfx.click();mkRefresh(true);resize();showMkSettings();
@@ -3381,9 +3528,10 @@ const MKA={
  mkset:a=>mkSetAction(a),
  mkdice:()=>{const t=$('mkTitle');if(t)t.value=randomTitle();sfx.click()},
  mksetdone:()=>{const M=MK.M,t=cleanTitle($('mkTitle').value);if(t&&t!==M.title){mkPush(JSON.stringify(M));M.title=t;mkRefresh(true)}closeModal();mkHeader()},
- tr0:()=>{MK.M.tricky=0;mkAutosave();if(MK.gaps){speak('Shall I finish the track?');showModal(`<h2>There's a gap</h2><p>${W('Some of the track is missing. Shall I finish it, or will you draw it when you play?')}</p><div class="row"><button class="pill alt" data-a="trdraw">I'll draw it</button><button class="pill" data-a="trfinish">Finish it</button></div>`);return}MKA.trgo()},
- tr1:()=>{MK.M.tricky=1;mkAutosave();MKA.trgo()},
- tr2:()=>{MK.M.tricky=2;mkAutosave();MKA.trgo()},
+ tr0:()=>{MK.M.tricky=0;MK.M.clock=0;mkAutosave();if(MK.gaps){speak('Shall I finish the track?');showModal(`<h2>There's a gap</h2><p>${W('Some of the track is missing. Shall I finish it, or will you draw it when you play?')}</p><div class="row"><button class="pill alt" data-a="trdraw">I'll draw it</button><button class="pill" data-a="trfinish">Finish it</button></div>`);return}MKA.trgo()},
+ tr1:()=>{MK.M.tricky=1;MK.M.clock=0;mkAutosave();MKA.trgo()},
+ tr2:()=>{MK.M.tricky=2;MK.M.clock=0;mkAutosave();MKA.trgo()},
+ tr3:()=>{MK.M.tricky=1;MK.M.clock=2;mkAutosave();MKA.trgo()},   // beat the clock: a puzzle with a clock
  trfinish:()=>{mkFinishTrack();const V=madeToLV(MK.M,madeDescs(MK.M),true),R=solveLevel(V,{budget:800000});MK.lastSol=R.ok?R:null;MKA.trgo()},
  trdraw:()=>MKA.trgo(),
  trgo:()=>{closeModal();playMade(MK.M,{id:MK.id,fromEd:true,sol:MK.lastSol})},
@@ -3402,12 +3550,12 @@ $('edb').onclick=()=>{ac();if(LV&&LV.made){if(mode!=='edit')resetRun();editThis(
 $('hd').addEventListener('click',()=>{if(MK.on)showMkSettings()});
 $('makeb').onclick=()=>{ac();showMine()};
 
-function winMade(stars){
+function winMade(stars,clk){
  const r=LV.made.id&&mine.find(q=>q.id===LV.made.id);if(r){r.stars=Math.max(r.stars||0,stars);saveMine()}
  sfx.win();
  for(let i=0;i<120;i++)particles.push({x:Math.random()*cs*LV.size,y:-10-Math.random()*cs*2,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:cs*.06,life:3,col:['#e53935','#ffd23f','#1e7be5','#2fb34a','#ec407a','#8e44ad'][i%6],rot:Math.random()*6,conf:1});
  const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join(''),tot=LV.gemsTotal;
- setTimeout(()=>{if(mode==='won')showModal(`<h2>Hooray!</h2><p>${ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are'} home!</p><div class="stars">${st}</div>${stars<3&&tot?'<p style="font-size:17px">Pick up all the gems for 3 stars</p>':''}<div class="row"><button class="pill alt" data-a="again">Again</button>${LV.made.fromEd?'<button class="pill blue" data-a="mkback">Change it</button>':''}<button class="pill" data-a="mkshareplay">Share</button></div><div class="row" style="margin-top:10px"><button class="pill alt sm" data-a="mine">More levels</button></div>`)},900);
+ setTimeout(()=>{if(mode==='won')showModal(`<h2>Hooray!</h2><p>${ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are'} home!</p><div class="stars">${st}</div>${clk||''}${stars<3&&tot?'<p style="font-size:17px">Pick up all the gems for 3 stars</p>':''}<div class="row"><button class="pill alt" data-a="again">Again</button>${LV.made.fromEd?'<button class="pill blue" data-a="mkback">Change it</button>':''}<button class="pill" data-a="mkshareplay">Share</button></div><div class="row" style="margin-top:10px"><button class="pill alt sm" data-a="mine">More levels</button></div>`)},900);
 }
 window.__rail={mk:{MK,openMaker,playMade,mkCheck,mkNew,encodeMade,decodeMade,madeToLV,madeDescs,solveLevel,showMine,get mine(){return mine}},loadLevel,hint,startRun,cueFix(){for(const c of LV.cells)if(cueOn(c)){let g=0;while(!chgOK(c,chgNeed(c))&&g++<4)tapCell(c)}},get LV(){return LV},get mode(){return mode},get runs(){return runs},get particles(){return particles}};
 
