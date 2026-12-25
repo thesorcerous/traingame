@@ -51,6 +51,16 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 #clk{position:absolute;top:10px;left:10px;width:72px;height:72px;display:none;pointer-events:none;z-index:1}#clk.side{top:50%;transform:translateY(-50%)}
 .clkwin{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:20px;margin:-4px 0 12px}.clkwin svg{width:48px;height:48px}
 .lb small svg{width:13px;height:13px;vertical-align:-2px;margin-left:2px}
+.book{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;justify-items:center;margin:4px 0 8px}
+.book .stk,.newstk .stk{width:96px;height:96px;display:block;border:0;background:none;padding:0}
+.book .stk{transform:rotate(var(--r,0deg))}.stk.wig{animation:wig .6s}
+@keyframes wig{0%,100%{transform:rotate(var(--r,0deg)) scale(1)}25%{transform:rotate(calc(var(--r,0deg) - 9deg)) scale(1.12)}60%{transform:rotate(calc(var(--r,0deg) + 7deg)) scale(1.08)}}
+.bookhd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}.bookhd h2{margin:0;font-size:24px}
+.bookhd .round{width:52px;height:52px;flex:none;font-size:26px}
+.bookdots{display:flex;justify-content:center;gap:7px;margin:2px 0 10px}.bookdots i{width:9px;height:9px;border-radius:50%;background:#d4dde7}.bookdots i.on{background:var(--deep)}
+.newstk{display:flex;align-items:center;justify-content:center;gap:12px;margin:-2px 0 12px;font-weight:700;font-size:19px}
+.newstk .stk{width:76px;height:76px;transform:rotate(-6deg)}
+@media (min-width:600px){.book{grid-template-columns:repeat(4,1fr)}.book .stk{width:110px;height:110px}}
 #cv{touch-action:none;border-radius:20px;box-shadow:0 6px 0 #3e8a3e,0 10px 30px rgba(0,0,0,.18);display:block}
 #ctl{display:flex;gap:12px;justify-content:center;align-items:center;padding:10px 12px 14px}
 .big{height:76px;min-width:76px;border-radius:24px;padding:0 18px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:22px;background:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18)}
@@ -183,6 +193,7 @@ body.xmas #app{background:linear-gradient(#7aa9dc 0,#d6e6f6 60%,#eef4fa 60%)}
  </div>
  <div class="row">
   <button class="pill alt sm" id="pick">Levels</button>
+  <button class="pill alt sm" id="stickb">Stickers</button>
   <button class="pill alt sm" id="namesb">Names</button>
   <button class="pill alt sm" id="skinb">Style: Trains</button>
  </div>
@@ -1567,13 +1578,15 @@ function win(){
  const stars=LV.expert?(!LV.hints?3:LV.hints<=2?2:1):!tot||got===tot?3:got>=tot/2?2:1;
  const clk=clockResult(LV.made?null:LV.s+'-'+LV.l);
  if(LV.made)return winMade(stars,clk);
- const {s,l}=LV,key=s+'-'+l;
+ const {s,l}=LV,key=s+'-'+l,newSt=!(save.stars[key]>0)?winSticker():null;   // the first win of a level: a sticker
  save.stars[key]=Math.max(save.stars[key]||0,stars);save.prog[s]=Math.max(prog(s),l+1);persist();
+ const stk=newSt?`<div class="newstk"><canvas class="stk" data-a="stk" data-id="${newSt.id}" data-have="${newSt.shiny?2:1}"></canvas><span>${newSt.shiny?'Shiny now: ':'A new sticker: '}${esc(STICKER[newSt.id].name)}!</span></div>`:'';
  sfx.win();
  for(let i=0;i<120;i++)particles.push({x:Math.random()*cs*LV.size,y:-10-Math.random()*cs*2,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,r:cs*.06,life:3,col:['#e53935','#ffd23f','#1e7be5','#2fb34a','#ec407a','#8e44ad'][i%6],rot:Math.random()*6,conf:1});
  const ns=LV.trains.map(t=>t.friend.name),st=[1,2,3].map(i=>starSvg(i<=stars)).join('');
  const stageDone=l===20&&!!NEXT[s];
- setTimeout(()=>{if(mode==='won')showModal(`<h2>${stageDone?'Stage complete!':'Hooray!'}</h2><p>${stageDone?(s===11?'You have done every stage! Super Mix never runs out.':`Stage ${SNUM[NEXT[s]]}, ${STAGES[NEXT[s]]}, is open!`):(s===0?(ns.length===1?'The train is':'All the trains are'):ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are')+' home!'}</p><div class="stars">${st}</div>${clk}${stars<3?`<p style="font-size:17px">${LV.expert?'Solve it without help for 3 stars':'Pick up all the gems for 3 stars'}</p>`:''}<div class="row"><button class="pill alt" data-a="again">Again</button><button class="pill" data-a="next">Next</button></div>`)},900);
+ setTimeout(()=>{if(mode==='won'&&newSt)setTimeout(()=>{if(mode==='won'){sfx.cue();speak((newSt.shiny?'Your sticker is shiny now: ':'A new sticker: ')+STICKER[newSt.id].name)}},1300)},900);
+ setTimeout(()=>{if(mode==='won')showModal(`<h2>${stageDone?'Stage complete!':'Hooray!'}</h2><p>${stageDone?(s===11?'You have done every stage! Super Mix never runs out.':`Stage ${SNUM[NEXT[s]]}, ${STAGES[NEXT[s]]}, is open!`):(s===0?(ns.length===1?'The train is':'All the trains are'):ns.length===1?esc(ns[0])+' is':esc(listNames(ns))+' are')+' home!'}</p><div class="stars">${st}</div>${clk}${stk}${stars<3?`<p style="font-size:17px">${LV.expert?'Solve it without help for 3 stars':'Pick up all the gems for 3 stars'}</p>`:''}<div class="row"><button class="pill alt" data-a="again">Again</button><button class="pill" data-a="next">Next</button></div>`);if(mode==='won')paintStickers($('mcard'))},900);
 }
 // what the clock adds to the Hooray box (and saves): key is the level's name in the save, or null for a made level
 function clockResult(key){
@@ -1585,6 +1598,129 @@ function clockResult(key){
  if(key&&(!b||t<b)){save.best[key]=t;persist()}
  return `<p class="clkwin">${clockSvg(true)}${fmtT(t)}${b&&t<b?' · a new best!':b?' · best '+fmtT(b):''}</p>`;
 }
+/* ---------- the sticker book ---------- */
+// Finish a level for the first time and a new sticker goes in the book. When the book is full, more first wins
+// make the stickers shiny, one at a time. The book is kept with the rest of the progress, on this device only.
+const stv=(k,n)=>(k+.3)/n;                                     // the deco number that picks variety k of n
+const sc=(fn,v)=>scene({x:0,y:0,deco:v},fn);
+const zm=(fn,v,cx,cy,z)=>scene({x:0,y:0,deco:v},w=>{ctx.scale(z,z);ctx.translate(-cx,-cy);fn(w)});   // closer in on (cx,cy)
+const pz=(fn,z,cy)=>{ctx.translate(cs*.5,cs*cy);ctx.scale(z,z);ctx.translate(-cs*.5,-cs*cy);fn()};    // closer in on a side-on drawing
+const STICKERS=[
+ ['Animals',[
+  ['sheep','a sheep','#c9ecb3',()=>pz(()=>sheep(cs*.5,cs*.55,.3),1.25,.55)],
+  ['cow','a cow','#c9ecb3',()=>pz(()=>SKINS.road.obstacle({x:0,y:0,t:'ob',ob:4,deco:.3}),1.2,.55)],
+  ['mallard','a duck','#bfe3f7',()=>zm(v=>pond(v,'duck'),stv(0,4),.03,-.01,2.5)],
+  ['ducklings','a duck and her ducklings','#bfe3f7',()=>zm(v=>pond(v,'duck'),stv(1,4),-.1,.04,1.75)],
+  ['frog','a frog','#c9ecb3',()=>zm(v=>pond(v,'pond'),stv(1,4),-.06,.02,3.2)],
+  ['fish','a jumping fish','#bfe3f7',()=>{const v=stv(2,4),t=tNow;tNow=(((.15-v*3)%1+1)%1)/.3;zm(w=>pond(w,'pond'),v,-.01,-.15,3.1);tNow=t}],   // caught in mid-jump
+  ['robin','a robin','#e3eef8',()=>zm(v=>pond(v,'ice'),stv(1,4),-.27,-.18,5.2)],
+  ['snowman','a snowman','#e3eef8',()=>pz(()=>obstacleXmas({x:0,y:0,t:'ob',ob:4,deco:.3},false),1.3,.6)]]],
+ ['Things that go',[
+  ['train','a steam train','#ffe2b8',()=>stVehicle('rail',{c:'#e53935',d:'#8e1b18',l:'#ffcdd2'})],
+  ['tram','a tram','#dfe7f0',()=>stVehicle('tram',{c:'#1e7be5',d:'#0b3d91',l:'#bbdefb'})],
+  ['boat','a canal boat','#bfe3f7',()=>stVehicle('boat',{c:'#2e7d32',d:'#1b5e20',l:'#c8e6c9'})],
+  ['car','a car','#e9e3d8',()=>stVehicle('road',{c:'#ffb300',d:'#e65100',l:'#ffe0b2'})],
+  ['pirate','the pirate train','#d7dde4',()=>stVehicle('rail',null)],
+  ['santa',"Santa's train",'#ffe0e3',()=>stVehicle('xrail',SANTA)],
+  ['scrooge',"Scrooge's train",'#e3eef8',()=>stVehicle('xrail',null)]]],
+ ['Trees',[
+  ['oak','an oak tree','#c9ecb3',()=>sc(tree,stv(0,6))],
+  ['pine','a pine tree','#c9ecb3',()=>sc(tree,stv(1,6))],
+  ['birch','a silver birch','#c9ecb3',()=>sc(tree,stv(2,6))],
+  ['apple','an apple tree','#c9ecb3',()=>sc(tree,stv(3,6))],
+  ['cherry','a cherry tree','#fde3ee',()=>sc(tree,stv(4,6))],
+  ['maple','a maple tree','#ffe2b8',()=>sc(tree,stv(5,6))],
+  ['willow','a willow tree','#bfe3f7',()=>sc(willow,stv(0,3))],
+  ['xmastree','a Christmas tree','#e3eef8',()=>sc(xmasTree,stv(1,3))]]],
+ ['Flowers',[
+  ['tulips','tulips','#c9ecb3',()=>sc(flowers,stv(0,4))],
+  ['daisies','daisies','#c9ecb3',()=>sc(flowers,stv(1,4))],
+  ['sunflowers','sunflowers','#fff1b8',()=>sc(flowers,stv(2,4))],
+  ['poppies','poppies','#c9ecb3',()=>sc(flowers,stv(3,4))],
+  ['lilies','water lilies','#bfe3f7',()=>sc(v=>pond(v,'lily'),stv(0,4))],
+  ['reeds','bulrushes','#bfe3f7',()=>sc(reeds,stv(0,3))],
+  ['flowerbox','a flower box','#efe4d6',()=>sc(flowerBox,stv(0,3))]]],
+ ['Around town',[
+  ['cottage','a cottage','#efe4d6',()=>sc(house,stv(0,4))],
+  ['shop','a shop','#efe4d6',()=>sc(house,stv(3,4))],
+  ['fountain','a fountain','#dfe7f0',()=>sc(fountain,stv(0,2))],
+  ['stall','a market stall','#efe4d6',()=>sc(stall,stv(0,3))],
+  ['hay','hay bales','#fff1b8',()=>sc(hay,stv(2,3))],
+  ['rock','a rock','#c9ecb3',()=>sc(rock,stv(2,4))],
+  ['snowyhouse','a snowy house','#e3eef8',()=>sc(v=>house(v,true),stv(1,4))],
+  ['presents','presents','#ffe0e3',()=>sc(presents,stv(0,3))]]],
+ ['On the railway',[
+  ['gem','a gem','#e6f0ff',()=>{const k=cs;cs=k*1.8;ctx.translate(-k*.4,-k*.42);drawGem({x:0,y:0,got:false});cs=k}],
+  ['light','a traffic light','#e0f2e9',()=>{const c={x:0,y:0,t:'fixed',conns:[3,1],signal:{red:false}};SK=SKINS.rail;track(0,0,3,1,'fixed');const k=cs,z=1.7;cs=k*z;ctx.translate(k*(.62-.84*z),k*(.36-.16*z));drawSignal(c);cs=k}],
+  ['spinner','a spinner','#ffe2b8',()=>{SK=SKINS.rail;drawRot({x:0,y:0,t:'rot',shape:'c',rot:1,conns:rotConns('c',1)},0)}],
+  ['portal','a magic portal','#efe2fb',()=>{SK=SKINS.rail;LV.cells=[{x:0,y:0,t:'portal',pcol:0,open:3}];track(0,0,3,-1,'fixed');drawPortals()}],
+  ['station','a station','#ffe2b8',()=>{SK=SKINS.rail;SK.station({x:0,y:0,t:'station',train:0,lab:{t:'A'}})}]]]
+];
+const STICKER={};STICKERS.forEach(([,list])=>list.forEach(([id,name,bg,art])=>STICKER[id]={id,name,bg,art}));
+// the order they are won in: the favourites first
+const STICKER_ORDER=['sheep','train','mallard','tram','frog','boat','cow','sunflowers','apple','car','ducklings','gem','tulips','pirate','cherry','light',
+ 'hay','fish','willow','cottage','spinner','daisies','oak','lilies','fountain','station','pine','stall','reeds','portal','birch','poppies','flowerbox',
+ 'maple','rock','shop','snowman','xmastree','presents','santa','robin','scrooge','snowyhouse'];
+// a vehicle on its own: style is the skin to borrow it from; friend null means that skin's pirate (or Scrooge)
+function stVehicle(skin,friend){
+ SK=SKINS[skin];LV.trains=[{friend:Object.assign({name:'A',st:{t:'A'}},friend||PALETTE[0])}];
+ const k=cs;cs=k*1.35;ctx.translate(-k*.175,-k*.12);
+ SK.vehicle(friend?{i:0,cars:0,segs:[{x:0,y:0,entry:3,exit:1}],s:.5,shake:0,state:'arrived',puff:0}:{pirate:true,i:-1,cars:0,segs:[{x:0,y:0,entry:3,exit:1}],s:.5,shake:0,state:'arrived',puff:0});
+ cs=k;
+}
+function stickerOwned(id){return (save.stk&&save.stk[id])||0}
+// a sticker into its canvas: have is 0 (still to win: a grey shape to guess), 1 (got it) or 2 (shiny)
+function paintSticker(cvs,id,have){
+ const st=STICKER[id];if(!st)return;const S=parseFloat(getComputedStyle(cvs).width)||96,keepSK=SK;
+ withCanvas(cvs,S,()=>{
+  LV={size:1,kind:'puzzle',cells:[],trains:[{friend:Object.assign({name:'A',st:{t:'A'}},PALETTE[0])}],tunnels:[],pirates:[]};
+  const g=ctx,m=S*.09,w=S-2*m,r=S*.16;
+  g.save();rr(m,m,w,w,r);g.clip();
+  g.save();g.translate(m,m);g.scale(w/S,w/S);try{st.art()}catch(e){}g.restore();
+  if(!have){g.globalCompositeOperation='source-atop';g.fillStyle='rgba(150,163,178,.92)';g.fillRect(0,0,S,S)}
+  g.globalCompositeOperation='destination-over';g.fillStyle=have?st.bg:'#eef1f5';g.fillRect(0,0,S,S);
+  g.restore();
+  // the white edge of a sticker, with a shadow when it is stuck in
+  g.save();g.globalCompositeOperation='destination-over';
+  if(have){g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=S*.05;g.shadowOffsetY=S*.025}
+  g.fillStyle=have?'#fff':'rgba(255,255,255,.6)';rr(S*.035,S*.035,S*.93,S*.93,r*1.25);g.fill();g.restore();
+  if(!have){g.setLineDash([S*.05,S*.04]);g.strokeStyle='#c3ccd6';g.lineWidth=S*.02;rr(S*.035,S*.035,S*.93,S*.93,r*1.25);g.stroke();g.setLineDash([])}
+  if(have===2){   // shiny: a gold edge and a few sparkles
+   const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#fff3b0');gr.addColorStop(.5,'#ffc400');gr.addColorStop(1,'#ff9800');
+   g.strokeStyle=gr;g.lineWidth=S*.045;rr(S*.06,S*.06,S*.88,S*.88,r*1.1);g.stroke();
+   for(const [x,y,z] of [[.2,.18,.07],[.84,.3,.05],[.75,.86,.06]]){g.save();g.translate(S*x,S*y);g.fillStyle='#fff';g.beginPath();
+    for(let i=0;i<8;i++){const a=i*Math.PI/4,q=i%2?S*z*.35:S*z;g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}g.closePath();g.fill();g.restore()}
+  }
+ });
+ SK=keepSK;
+}
+function paintStickers(root){root.querySelectorAll('canvas.stk').forEach(c=>paintSticker(c,c.dataset.id,+c.dataset.have))}
+// the next sticker to win: the first one not in the book, or when the book is full the first one not yet shiny
+function winSticker(){
+ if(!save.stk)save.stk={};
+ for(const id of STICKER_ORDER)if(!save.stk[id]){save.stk[id]=1;return {id,shiny:false}}
+ for(const id of STICKER_ORDER)if(save.stk[id]===1){save.stk[id]=2;return {id,shiny:true}}
+ return null;
+}
+// the first time the book appears, levels already finished bring a starter set (not the whole book: there is more to win)
+if(!save.stk){save.stk={};const done=Object.keys(save.stars).filter(k=>save.stars[k]>0).length;for(let i=0;i<Math.min(12,done);i++)winSticker();persist()}
+let bookPage=0;
+function showBook(pg){
+ const n=STICKERS.length;bookPage=(pg%n+n)%n;const [title,list]=STICKERS[bookPage];
+ const got=STICKER_ORDER.filter(id=>stickerOwned(id)).length,rot=id=>((id.length*37+id.charCodeAt(0)*11)%13-6)*.9;
+ showModal(`<div class="bookhd"><button class="round" data-a="stkp" aria-label="Back a page">‹</button><h2>${title}</h2><button class="round" data-a="stkn" aria-label="Next page">›</button></div>
+  <div class="bookdots">${STICKERS.map((_,i)=>`<i class="${i===bookPage?'on':''}"></i>`).join('')}</div>
+  <div class="book">${list.map(([id])=>`<canvas class="stk" data-a="stk" data-id="${id}" data-have="${stickerOwned(id)}" style="--r:${rot(id)}deg"></canvas>`).join('')}</div>
+  <p class="lk" style="text-align:center">${got} of ${STICKER_ORDER.length} stickers${got===STICKER_ORDER.length?' ⭐ The book is full! New wins make them shiny.':''}</p>
+  <div class="row"><button class="pill alt" data-a="close">Back</button></div>`);
+ paintStickers($('mcard'));
+}
+const BOOKA={
+ stkp:()=>{sfx.click();showBook(bookPage-1)},
+ stkn:()=>{sfx.click();showBook(bookPage+1)},
+ stk:a=>{const id=a.dataset.id,have=stickerOwned(id);a.classList.remove('wig');void a.offsetWidth;a.classList.add('wig');
+  if(have){sfx.gem();speak(STICKER[id].name.replace(/^(a|an|the) /,''))}else{sfx.nope();speak('Finish more levels to win this one')}}
+};
 function starSvg(on){return `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z" fill="${on?'#ffc400':'#e3e7ec'}" stroke="${on?'#e0a000':'#c8ced6'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`}
 
 /* ---------- help ---------- */
@@ -2853,6 +2989,7 @@ $('mcard').addEventListener('click',e=>{
  const sb=e.target.closest('[data-set]');
  if(sb){const [k,v]=sb.dataset.set.split(':');save.learn[k]=v==='true'?true:v==='false'?false:/^\d+$/.test(v)?+v:v;persist();sfx.click();showLearn();return}
  const a=e.target.closest('[data-a]');if(!a)return;const k=a.dataset.a;
+ if(BOOKA[k]){BOOKA[k](a);return}
  if(MKA[k]){MKA[k](a);return}
  if(k==='savenames'){
   names={me:cleanName($('nmMe').value),friends:$('nmFr').value.split(/[\n,]+/).map(cleanName).filter(Boolean).slice(0,40)};
@@ -2911,6 +3048,7 @@ function resume(quiet){
 }
 $('play').onclick=()=>{ac();$('title').classList.remove('on');resume()};
 $('pick').onclick=()=>{ac();showLevels()};
+$('stickb').onclick=()=>{ac();showBook(0)};
 $('learnb').onclick=()=>{ac();showLearn()};
 $('namesb').onclick=()=>{ac();showNames()};
 $('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS).filter(skinOK),i=ks.indexOf(skinOK(save.skin)?save.skin:'rail');save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV&&(LV.made||LV.editing))LV=null;else if(LV)loadLevel(LV.s,LV.l,true)};

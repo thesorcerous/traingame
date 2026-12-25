@@ -21,10 +21,17 @@ Grown-ups can open every stage by pressing and holding "Pick a level" for 3 seco
 
 New ideas are tried here first, without affecting the main game. Every stage and level is open from the start. Every style is available all year, including ones not yet in the main game (currently Roads: cars, buses and tractors). It also has the level maker (below), which is not in the main game yet. When the test version is ready, `python3 tools/promote.py` turns it into the main game (keeping the main game's own saved progress and step-by-step unlocking).
 
+Also only in the test version so far:
+
+- **Beat the Clock** (stage 8): a station clock counts down while you get the track ready. Press GO in time for a clock star. When the time runs out, the whistle blows and the trains set off on whatever track is there. The time for each level is worked out from what its answer needs.
+- **Rolling Start** (stage 9): after a count of three the train sets off by itself, and you draw and turn the track in front of it as it goes. With two trains, the second sets off five seconds after the first. Every level is checked so a quick player can keep up, and Help puts the next piece right without stopping the trains.
+- **Against the clock** for Grown-ups: a switch in the level list. Each level gets a firm time limit, and your best time is kept.
+- **Sticker book**: finishing a level for the first time wins a sticker (43 of them: animals, things that go, trees, flowers, around town and on the railway). When the book is full, more first wins make the stickers shiny. Players who already have progress start with a few. Tap a sticker to hear its name.
+
 ## Make your own levels (test version)
 
-- **For children**: put down train sheds and stations, draw the track, add trees, animals and gems. Pressing Play checks the level by itself; if a train can't get home it says why (out loud too), shows the squares, and offers **Fix it for me**. Then choose **Just GO!**, **Puzzle** (some of the track is hidden or turned into spinners) or **Tricky puzzle**.
-- **For grown-ups**: everything above plus hidden track (the player must draw it), spinners, double curves, points and crossings (drawn by drawing off or across a track), traffic lights, portals, tunnels and pirate loops, train lengths, pirate speed, and an "every gem must be collected" rule. **Check** is optional and gives the same suggestions.
+- **For children**: put down train sheds and stations, draw the track, add trees, animals and gems. Pressing Play checks the level by itself; if a train can't get home it says why (out loud too), shows the squares, and offers **Fix it for me**. Then choose **Just GO!**, **Puzzle** (some of the track is hidden or turned into spinners), **Tricky puzzle** or **Beat the clock** (a puzzle with a clock).
+- **For grown-ups**: everything above plus hidden track (the player must draw it), spinners, double curves, points and crossings (drawn by drawing off or across a track), traffic lights, portals, tunnels and pirate loops, train lengths, pirate speed, a clock (off, relaxed, normal or tight; kept in share links), and an "every gem must be collected" rule. **Check** is optional and gives the same suggestions.
 - **Sharing**: Share sends a link (about 160 characters). Whoever opens it plays the level, with the names on their own device; it is also kept in their My levels. Names are never put in the link. On iPhone and iPad an app on the home screen keeps its own storage, so inside the app use *Add from a link* and paste the link.
 - The checker searches for track the player could draw and settings for spinners and points, then runs the trains with the game's own rules to choose when to let each train go at a red light. It solves every built-in level, and its solutions win when played in the real game.
 
