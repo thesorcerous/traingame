@@ -2807,7 +2807,7 @@ const TOOLS=[
  {id:'train',kid:1,label:()=>cap(SK.word),hint:'Tap a square to put a train shed. Tap a shed to turn it.'},
  {id:'station',kid:1,label:()=>W('Station'),hint:'Tap where the station goes'},
  {id:'track',kid:1,label:()=>SK.road?'Road':SK.word==='boat'?'Canal':'Track',hint:'Draw track with your finger. Tap a piece to rub it out.',
-  big:'Draw track. Draw across a straight for a crossing, or off a track for points. Tap points to flip them.'},
+  big:'Draw track, or tap a square for one piece. Tap a piece to turn it. Draw off a track for points.'},
  {id:'nature',kid:1,label:()=>'Trees',hint:'Tap to put trees and animals. Tap one to change it.'},
  {id:'gem',kid:1,label:()=>'Gems',hint:'Tap to put gems on the way'},
  {id:'hide',label:()=>'Hide',hint:'Tap track the player must draw for themselves'},
@@ -2978,9 +2978,11 @@ function mkCombine(o,U,k){
   case 'depot':return U.includes(o.dir)?o:Object.assign({},o,{dir:last});
   case 'portal':return U.includes(o.open)?o:Object.assign({},o,{open:last});
   case 'empty':return pir?{t:'ploop',conns:U.slice(),gem:false}:{t:'fixed',conns:U.slice(),gem:!!o.gem};
-  case 'fixed':{const P=o.conns;
+  case 'fixed':{let P=o.conns;
    if(pir)return straight(P)&&straight(U)&&!U.some(d=>P.includes(d))?{t:'cross',conns:[0,1,2,3],pl:U.slice(),gem:false}:o;
    if(U.every(d=>P.includes(d)))return o;
+   // a piece cut off on one side (its neighbour rubbed out, say) bends or straightens to the new line instead of making points
+   if(P.length===2){const dg=P.filter(d=>mkDangles(k,d));if(dg.length===1&&!U.includes(dg[0]))P=P.filter(d=>d!==dg[0])}
    const all=P.concat(U.filter(d=>!P.includes(d)));
    if(all.length<=2)return plain(Object.assign({},o,{conns:all}));
    if(all.length===4&&straight(P)&&straight(U))return {t:'cross',conns:[0,1,2,3],gem:false};
@@ -2989,30 +2991,27 @@ function mkCombine(o,U,k){
     return {t:'switch',trunk,br:[br[0],br[1]],sel:0,gem:false};
    }
    const keep=U.length===2?U.slice():[P[P.length-1],U[0]];
-   mkUnlink(k,P.filter(d=>!keep.includes(d)));
    return plain(Object.assign({},o,{conns:keep}));
   }
   case 'ploop':{const P=o.conns;
    if(!pir)return straight(P)&&straight(U)&&!U.some(d=>P.includes(d))?{t:'cross',conns:[0,1,2,3],pl:P.slice(),gem:false}:o;
    if(U.every(d=>P.includes(d)))return o;
    const all=P.concat(U.filter(d=>!P.includes(d)));if(all.length<=2)return {t:'ploop',conns:all,gem:false};
-   const keep=U.length===2?U.slice():[P[P.length-1],U[0]];mkUnlink(k,P.filter(d=>!keep.includes(d)));return {t:'ploop',conns:keep,gem:false};
+   const keep=U.length===2?U.slice():[P[P.length-1],U[0]];return {t:'ploop',conns:keep,gem:false};
   }
  }
  return o;
 }
 // take away the half of a neighbour's track that pointed at a square
-function mkUnlink(k,sides){
- const M=MK.M,n=M.size,x=k%n,y=(k-x)/n;
- for(const d of sides){const nx=x+DX[d],ny=y+DY[d];if(nx<0||ny<0||nx>=n||ny>=n)continue;const q=M.cells[ny*n+nx];
-  if((q.t==='fixed'||q.t==='ploop')&&q.conns.includes(opp(d))){q.conns=q.conns.filter(s=>s!==opp(d));if(!q.conns.length)M.cells[ny*n+nx]={t:'empty',conns:[],gem:!!q.gem};else Object.assign(q,{hide:false,sig:false,tun:false})}}
-}
-function mkClear(k,keepGem){
- const M=MK.M,e=M.cells[k];
- if(e.t==='fixed'||e.t==='ploop')mkUnlink(k,e.conns);
- if(e.t==='cross'&&e.pl)mkUnlink(k,e.pl);
- M.cells[k]={t:'empty',conns:[],gem:keepGem?!!e.gem:false};
-}
+// does side d of square k lead into nothing (open ground, a tree, the edge of the board)?
+function mkDangles(k,d){const M=MK.M,n=M.size,x=k%n,y=(k-x)/n,nx=x+DX[d],ny=y+DY[d];
+ if(nx<0||ny<0||nx>=n||ny>=n)return true;const q=M.cells[ny*n+nx];return q.t==='empty'||q.t==='ob'}
+// rubbing out a square leaves the squares next to it exactly as they were
+function mkClear(k,keepGem){const M=MK.M,e=M.cells[k];M.cells[k]={t:'empty',conns:[],gem:keepGem?!!e.gem:false}}
+// grown-ups: tapping bolted track goes through a straight both ways, then a curve all four ways round
+const PIECE_WAYS=[[3,1],[0,2],[0,1],[1,2],[2,3],[3,0]];
+function mkTurnPiece(e){const cn=e.conns.length===1?[e.conns[0],opp(e.conns[0])]:e.conns,i=PIECE_WAYS.findIndex(q=>sameSet(q,cn));
+ e.conns=PIECE_WAYS[(i+1)%PIECE_WAYS.length].slice()}
 function mkRemoveTrain(i){
  const M=MK.M;
  M.cells.forEach((c,k)=>{if((c.t==='depot'||c.t==='station')&&c.train===i)M.cells[k]={t:'empty',conns:[],gem:false};else if((c.t==='depot'||c.t==='station')&&c.train>i)c.train--});
@@ -3053,11 +3052,12 @@ function mkTap(p){
   case 'track':
    if(e.t==='depot'){MK.sel=e.train;turnDoor(e,p.x,p.y);return}
    if(e.t==='station'){MK.sel=e.train;say(e.train);return}
-   if(e.t==='fixed'){mkClear(k,true);sfx.click();return}
+   if(e.t==='fixed'){if(M.kid){mkClear(k,true);sfx.click()}else{mkTurnPiece(e);sfx.turn()}return}
    if(e.t==='switch'){e.sel^=1;sfx.points();return}
    if(e.t==='cross'){mkClear(k,false);sfx.click();return}
    if(e.t==='rot'){e.rot=e.shape==='d'?e.rot^1:(e.rot+1)%4;sfx.turn();return}
    if(e.t==='portal'){const ds=doorDirs(p.x,p.y);e.open=ds[(ds.indexOf(e.open)+1)%ds.length];sfx.turn();return}
+   if(e.t==='empty'&&!M.kid){M.cells[k]={t:'fixed',conns:[3,1],gem:!!e.gem};sfx.click();return}
    return;
   case 'spin':
    if(e.t==='fixed'){const cn=e.conns.length===1?[e.conns[0],opp(e.conns[0])]:e.conns,sh=straight(cn)?'s':'c';let rs=0;
@@ -3072,7 +3072,7 @@ function mkTap(p){
    toast('Spinners go on track or empty squares');sfx.nope();return;
   case 'double':
    if(e.t==='rot'&&e.shape==='d'){e.rot^=1;sfx.turn();return}
-   if(e.t==='empty'||e.t==='fixed'||e.t==='rot'){if(e.t==='fixed')mkUnlink(k,[]);M.cells[k]={t:'rot',shape:'d',rot:0,gem:!!e.gem};sfx.turn();return}
+   if(e.t==='empty'||e.t==='fixed'||e.t==='rot'){M.cells[k]={t:'rot',shape:'d',rot:0,gem:!!e.gem};sfx.turn();return}
    toast('Double curves go on track or empty squares');sfx.nope();return;
   case 'light':
    if(e.t==='fixed'){e.sig=!e.sig;e.hide=false;e.tun=false;if(e.sig)e.gem=false;sfx.light(!!e.sig);return}
