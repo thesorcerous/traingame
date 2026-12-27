@@ -24,9 +24,10 @@ New ideas are tried here first, without affecting the main game. Every stage and
 Also only in the test version so far:
 
 - **Beat the Clock** (stage 8): a station clock counts down while you get the track ready. Press GO in time for a clock star. When the time runs out, the whistle blows and the trains set off on whatever track is there. The time for each level is worked out from what its answer needs.
-- **Rolling Start** (stage 9): after a count of three the train sets off by itself, and you draw and turn the track in front of it as it goes. With two trains, the second sets off five seconds after the first. Every level is checked so a quick player can keep up, and Help puts the next piece right without stopping the trains.
+- **Rolling Start** (stage 9): after a count of three the train sets off by itself, and you draw and turn the track in front of it as it goes. With two trains, the second sets off five seconds after the first. Every level is checked so a quick player can keep up, and Help puts the next piece right without stopping the trains. Pressing STOP, or Try again after a bump, starts the level again from the beginning: every piece goes back as it was.
 - **Against the clock** for Grown-ups: a switch in the level list. Each level gets a firm time limit, and your best time is kept.
 - **Sticker book**: finishing a level for the first time wins a sticker (43 of them: animals, things that go, trees, flowers, around town and on the railway). When the book is full, more first wins make the stickers shiny. Players who already have progress start with a few. Tap a sticker to hear its name.
+- **Road markings and canal ripples** fit each piece exactly, so the white lines and the ripples run on smoothly whichever pieces meet. The ripples on every bit of canal flow the same way as the water next to them, even before it is joined up to a boat's route.
 
 ## Make your own levels (test version)
 
