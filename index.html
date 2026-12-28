@@ -932,17 +932,30 @@ function segPt(cx,cy,a,b,t){
 }
 // The line of a piece of track, `off` to one side of the middle. Curves are true arcs, so every piece meets its
 // neighbours exactly at the edge of its square (`ext` can reach past the edge).
-function trackPath(x,y,a,b,off,ext){
+function trackPath(x,y,a,b,off,ext,steps){
  ctx.beginPath();
  const P=segPt(x,y,a,b,0),Q=segPt(x,y,a,b,1);
  if(a===4||b===-1||b===4||b===opp(a)){   // a straight, or half a piece from an edge to the middle
   const ux=Math.cos(P.ang),uy=Math.sin(P.ang),nx=-uy*off,ny=ux*off,e0=a===4?0:ext,e1=a===4||b===opp(a)?ext:0;
-  ctx.moveTo(P.x+nx-ux*e0,P.y+ny-uy*e0);ctx.lineTo(Q.x+nx+ux*e1,Q.y+ny+uy*e1);return;
+  ctx.moveTo(P.x+nx-ux*e0,P.y+ny-uy*e0);ctx.lineTo(Q.x+nx+ux*e1,Q.y+ny+uy*e1);return Math.hypot(Q.x-P.x,Q.y-P.y)+e0+e1;
  }
  const A=MID[a],B=MID[b],C=[A[0]+B[0],A[1]+B[1]],ta=Math.atan2(A[1]-C[1],A[0]-C[0]);
  let dth=Math.atan2(B[1]-C[1],B[0]-C[0])-ta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
- const s=Math.sign(dth),R=Math.max(.1,cs*.5-s*off),ea=ext/R;
- ctx.arc((x+.5+C[0])*cs,(y+.5+C[1])*cs,R,ta-s*ea,ta+dth+s*ea,dth<0);
+ const s=Math.sign(dth),R=Math.max(.1,cs*.5-s*off),ea=ext/R,cx=(x+.5+C[0])*cs,cy=(y+.5+C[1])*cs,t0=ta-s*ea,t1=ta+dth+s*ea;
+ if(steps){   // the curve as short straight steps, for dashed lines: on iPhone and iPad, Safari draws dashes along a true arc as one solid line
+  let L=0,px=cx+R*Math.cos(t0),py=cy+R*Math.sin(t0);ctx.moveTo(px,py);
+  for(let i=1;i<=steps;i++){const t=t0+(t1-t0)*i/steps,qx=cx+R*Math.cos(t),qy=cy+R*Math.sin(t);ctx.lineTo(qx,qy);L+=Math.hypot(qx-px,qy-py);px=qx;py=qy}
+  return L;
+ }
+ ctx.arc(cx,cy,R,t0,t1,dth<0);
+ return R*Math.abs(dth)+2*ext;
+}
+// Dashes that fit a piece exactly: a whole number of repeats, with half a gap at each end, so the pattern runs on
+// smoothly from piece to piece, whichever pieces join and whichever way round. len: the path's length; p0: the repeat
+// to aim for; f: how much of each repeat is dash; phase: how far the dashes have moved on, in repeats (flowing water).
+function fitDash(len,p0,f,phase){
+ const n=Math.max(1,Math.round(len/p0)),p=len/n,d=p*f,g=p-d;
+ ctx.setLineDash([d,g]);ctx.lineDashOffset=d+g/2-(phase||0)*p;
 }
 // a colour part way to white, as one solid colour (see-through stripes would show a seam where pieces join)
 function towardWhite(hex,t){const m=/^#([0-9a-f]{6})$/i.exec(hex);if(!m)return `rgba(255,255,255,${t})`;const v=parseInt(m[1],16);
@@ -1200,7 +1213,36 @@ function boatFlows(RS){
    g={x:nx,y:ny,entry,exit:ex};if(ex!==4)add(nx,ny,entry,ex);
   }
  }
+ flowOn(F);
  return F;
+}
+// The ripples on every bit of canal flow one way. Along the boats' routes first; then on from bit to bit, and into the
+// moorings, so a bit that isn't joined up yet still flows like the water next to it; any bit left over flows the way it
+// was drawn, and the water next to it follows that.
+function flowOn(F){
+ const n=LV.size,P=[],at=new Map(),Q=[];
+ const put=(c,a,b,shut)=>{const p={c,a,b,k:c.y*n+c.x,dir:0,shut};P.push(p);for(const s of shut?[b]:[a,b]){const key=p.k*4+s;let l=at.get(key);if(!l)at.set(key,l=[]);l.push(p)}};
+ for(const c of LV.cells){
+  if(c.t==='cross'){if(c.pl){const o=c.pl[0]===0||c.pl[0]===2?1:0;put(c,o,opp(o));put(c,c.pl[0],c.pl[1])}else{put(c,0,2);put(c,1,3)}}
+  else if(c.t==='rot'){if(c.shape==='d')dPairs(c.rot).forEach(q=>put(c,q[0],q[1]));else if(c.conns.length===2)put(c,c.conns[0],c.conns[1])}
+  else if(c.t==='switch'){put(c,c.trunk,c.br[c.sel]);put(c,c.trunk,c.br[1-c.sel])}
+  else if(c.t==='depot')put(c,opp(c.dir),c.dir,true);             // the back of a boathouse joins nothing
+  else if((c.t==='empty'||c.t==='fixed'||c.t==='ploop')&&c.conns.length===2&&c.conns[0]>=0&&c.conns[0]<4&&c.conns[1]>=0&&c.conns[1]<4)put(c,c.conns[0],c.conns[1]);
+ }
+ const set=(p,d)=>{if(!p.dir){p.dir=d;Q.push(p)}};
+ const goIn=(l,s)=>{if(l)for(const q of l)set(q,q.a===s?1:-1)};      // water comes in at side s
+ const goOut=(l,s)=>{if(l)for(const q of l)set(q,q.b===s?1:-1)};     // water goes out at side s
+ const across=(p,s)=>{const nb=cellAt(p.c.x+DX[s],p.c.y+DY[s]);return nb?at.get((nb.y*n+nb.x)*4+opp(s)):null};
+ const spread=()=>{while(Q.length){const p=Q.shift(),u=p.dir>0?p.a:p.b,v=p.dir>0?p.b:p.a;
+  goIn(across(p,v),opp(v));if(!p.shut){goOut(across(p,u),opp(u));goIn(at.get(p.k*4+u),u)}   // the next bit along, the one before,
+  goOut(at.get(p.k*4+v),v)}};                                                               // and points, whose two ways share an end
+ for(const p of P){const f=F.get(p.k);if(f){if(f.some(q=>q[0]===p.b&&q[1]===p.a))set(p,-1);else if(f.some(q=>q[0]===p.a&&q[1]===p.b))set(p,1)}}   // as trackBoat reads it
+ spread();
+ for(const c of LV.cells)if(c.t==='station')for(let s=0;s<4;s++){const nb=cellAt(c.x+DX[s],c.y+DY[s]);if(nb)goOut(at.get((nb.y*n+nb.x)*4+opp(s)),opp(s))}
+ spread();
+ for(const p of P)if(!p.dir){set(p,1);spread()}
+ for(const p of P){const e=p.dir>0?p.a:p.b,x=p.dir>0?p.b:p.a;let f=F.get(p.k);if(!f)F.set(p.k,f=[]);
+  if(!f.some(q=>(q[0]===e&&q[1]===x)||(q[0]===x&&q[1]===e)))f.push([e,x])}
 }
 function render(dt){
  if(!LV)return;
@@ -1375,7 +1417,9 @@ function trackBoat(x,y,a,b,style){
  line(0,cs*.58,C[0]);                       // stone (or brick) banks
  line(0,cs*.44,C[1]);                       // the water
  line(0,cs*.22,towardWhite(C[1],.14));
- ctx.setLineDash([cs*.07,cs*.2]);ctx.lineDashOffset=-tNow*cs*.25;line(-cs*.09,cs*.025,'rgba(255,255,255,.55)');ctx.lineDashOffset=-tNow*cs*.25-cs*.13;line(cs*.09,cs*.025,'rgba(255,255,255,.4)');ctx.setLineDash([]);ctx.lineDashOffset=0;
+ const flow=tNow*.95;   // repeats a second, the same on every piece so the ripples stay joined up as they move
+ for(const [off,ph] of [[-cs*.09,.25],[cs*.09,-.25]]){const L=trackPath(x,y,a,b,off,0,16);fitDash(L,cs*.25,.26,flow+ph);ctx.lineWidth=cs*.025;ctx.strokeStyle='rgba(255,255,255,.48)';ctx.stroke()}
+ ctx.setLineDash([]);ctx.lineDashOffset=0;
  if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);ctx.fillStyle=C[0];rr(-cs*.06,-cs*.29,cs*.12,cs*.58,cs*.04);ctx.fill();ctx.restore()}  // end of the canal
  ctx.lineCap='round';
 }
