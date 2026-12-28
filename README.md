@@ -24,7 +24,11 @@ Grown-ups can open every stage by pressing and holding "Pick a level" for 3 seco
 
 ## Test version (`/traingame/beta/`)
 
-New ideas are tried here first, without affecting the main game. Every stage and level is open from the start, and every style is available all year. When the test version is ready, `python3 tools/promote.py` turns it into the main game (keeping the main game's own saved progress and step-by-step unlocking). At the moment the two are the same.
+New ideas are tried here first, without affecting the main game. Every stage and level is open from the start, and every style is available all year. When the test version is ready, `python3 tools/promote.py` turns it into the main game (keeping the main game's own saved progress and step-by-step unlocking). Styles still being tried out are listed in `NOT_YET_RELEASED` there and stay out of the main game.
+
+Only in the test version so far:
+
+- **Lisbon Trams**: little yellow-and-white trams on trolley poles climb a cobbled hill past tiled houses on the home screen, with the river and the red suspension bridge beyond; the lead tram is a 25E. On the board: the wavy black-and-white pavement, trams in each friend's colour with their trolley poles, orange, lemon and jacaranda trees, tiled houses with iron balconies, and custard-tart stalls.
 
 ## Make your own levels
 

@@ -32,7 +32,7 @@ R("Finish stage ${s===5||s===7?4:SNUM[s]-1} to open this one","Finish stage ${s=
 R("const hi=endless(s)?Math.max(40,prog(s)+10):20;","const hi=endless(s)?Math.max(s===6?12:20,prog(s)+4):20;")
 R("document.title=t+' (test)'}","document.title=t}")
 # Styles still being tried out in the test version stay out of the main game. Remove a name here to release it.
-NOT_YET_RELEASED=[]   # Roads released to the main game, 28 December 2026
+NOT_YET_RELEASED=['lisbon']   # Roads released to the main game, 28 December 2026; Lisbon Trams still being tried out
 R("const TESTING=true;","const TESTING=false;")
 R("const HIDE_SKINS=[];","const HIDE_SKINS="+repr(NOT_YET_RELEASED).replace("'",'"')+";")
 for bad in ('railway-beta','Test version','(test version)','Rail Test'):

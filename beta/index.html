@@ -3174,6 +3174,208 @@ const roadWords=[['Arrr! The pirate car','Vroom! The monster truck'],['The pirat
  ['Pirate cars!','Monster trucks!'],['Pirate Cars','Monster Trucks'],['Watch out for pirates!','Watch out for the monster truck!'],
  ['came off the rails','drove off the road'],['stations','car parks'],['station','car park'],['Station','Car park'],['a shed','a garage'],['the shed','the garage'],
  ['Track Builder','Road Builder'],['Twisty Track','Twisty Roads'],['Draw track','Draw the road'],['That track','That road'],['the track','the road'],['track','road']];
+// ---- Lisbon: little yellow trams on trolley poles, tiled houses, black-and-white wavy pavements ----
+// the pavement: cream stone with waves of black stone running through it (calçada), joined up from square to square
+function calcada(c){
+ const X=c.x*cs,Y=c.y*cs;ctx.save();ctx.beginPath();ctx.rect(X,Y,cs,cs);ctx.clip();
+ ctx.strokeStyle='rgba(55,55,60,.2)';ctx.lineWidth=cs*.09;ctx.lineCap='butt';
+ for(const k of [0,1]){const y0=Y+(k*.5+.25)*cs;ctx.beginPath();for(let i=0;i<=12;i++){const x=X+i*cs/12;const y=y0+Math.sin((x/cs)*Math.PI+(c.y*2+k)*1.3)*cs*.09;i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke()}
+ ctx.restore();
+}
+// trees in the pavement: an orange tree, a lemon tree, or a jacaranda in purple flower
+function orangeTree(v){
+ const k=pickV(v,3),f=subV(v,3)<.5?1:-1,jac=k===2;ctx.scale(f,1);
+ gshadow(0,.37,.3,.06);
+ ell(0,.36,.17,.045,'#7a6a58');ell(0,.355,.13,.032,'#5d4a36');                                  // the square of earth round it
+ trunk(0,.36,-.05,.05,'#6b5236',.02);
+ const lem=k===1,C=jac?['#7e57c2','#9575cd','#b39ddb']:lem?['#3b7d2e','#4f9a3c','#6dba55']:['#2e6b2a','#3d8b37','#5aa84f'];
+ const blob=(x,y,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
+ blob(-.12,-.1,.17,C[0]);blob(.12,-.12,.17,C[0]);blob(0,-.24,.18,C[0]);blob(0,-.06,.18,C[0]);
+ blob(-.1,-.15,.13,C[1]);blob(.1,-.17,.13,C[1]);blob(0,-.26,.12,C[1]);
+ blob(-.07,-.24,.07,C[2]);blob(.08,-.27,.05,C[2]);
+ if(jac){for(const q of [[-.2,-.08],[-.08,-.3],[.06,-.06],[.18,-.2],[.0,-.16],[-.14,-.2],[.14,-.06],[.04,-.33]])circ(q[0],q[1],.025,'#d1c4e9');
+  for(const q of [[-.25,.3],[.2,.33],[.05,.36],[-.1,.38]])circ(q[0],q[1],.016,'#9575cd')}       // fallen petals
+ else for(const q of [[-.18,-.04],[-.06,-.18],[.1,-.05],[.19,-.17],[.02,-.31],[-.15,-.24],[.12,-.28],[-.02,-.07]]){if(lem){ell(q[0],q[1],.04,.03,'#fdd835',.5);circ(q[0]-.012,q[1]-.01,.01,'#fff59d')}else{circ(q[0],q[1],.035,'#fb8c00');circ(q[0]-.01,q[1]-.012,.012,'#ffcc80')}}
+}
+// a tall Lisbon house: a front of painted tiles (or plain colour), tall windows with iron balconies, a terracotta roof
+let azulejoCache=null;
+function azulejo(col){   // a small square of patterned tiles, made once and used as a pattern
+ if(azulejoCache&&azulejoCache[col])return azulejoCache[col];
+ const t=document.createElement('canvas');t.width=t.height=16;const g=t.getContext('2d');
+ g.fillStyle='#f7f4ec';g.fillRect(0,0,16,16);g.fillStyle=col;
+ for(const [x,y] of [[0,0],[8,8]]){g.beginPath();g.moveTo(x+4,y+.6);g.lineTo(x+7.4,y+4);g.lineTo(x+4,y+7.4);g.lineTo(x+.6,y+4);g.closePath();g.fill()}
+ for(const [x,y] of [[8,0],[0,8]]){g.fillRect(x+3,y+3,2,2)}
+ g.fillStyle='rgba(0,0,0,.08)';g.fillRect(7.6,0,.8,16);g.fillRect(0,7.6,16,.8);
+ azulejoCache=azulejoCache||{};return azulejoCache[col]=t;
+}
+function lisbonHouse(v){
+ const k=pickV(v,4),f=subV(v,4)<.5?1:-1;
+ const WALL=['tile','#f3c7c4','tile','#f4d77a'][k],TILE=['#2d62b5','','#2e8b57',''][k],DOOR=['#2e5d34','#6d4c41','#1e3f8a','#2e5d34'][k];
+ ctx.scale(f,1);gshadow(0,.385,.36,.05);
+ // the roof: terracotta tiles
+ ctx.fillStyle='#c8643b';ctx.beginPath();ctx.moveTo(-.33,-.21);ctx.lineTo(-.24,-.38);ctx.lineTo(.24,-.38);ctx.lineTo(.33,-.21);ctx.closePath();ctx.fill();
+ ctx.strokeStyle='rgba(120,40,15,.45)';ctx.lineWidth=.012;for(let i=0;i<7;i++){const x=-.27+i*.09;ctx.beginPath();ctx.moveTo(x*1.15,-.215);ctx.lineTo(x*.85,-.375);ctx.stroke()}
+ // the front
+ if(WALL==='tile'){ctx.save();rr(-.29,-.22,.58,.6,.012);ctx.clip();const p=ctx.createPattern(azulejo(TILE),'repeat');
+  ctx.save();ctx.scale(.0085,.0085);ctx.fillStyle=p;ctx.fillRect(-40,-30,80,80);ctx.restore();ctx.restore()}
+ else{ctx.fillStyle=WALL;rr(-.29,-.22,.58,.6,.012);ctx.fill()}
+ rr(-.29,-.22,.58,.6,.012);stk('rgba(0,0,0,.25)',.012);
+ ctx.fillStyle='#f5efe2';ctx.fillRect(-.31,-.24,.62,.035);                                      // white stone cornice
+ // two floors of tall windows with stone frames and green shutters; iron balconies upstairs
+ for(const [wx,wy] of [[-.15,-.15],[.15,-.15],[-.15,.03],[.15,.03]]){
+  ctx.fillStyle='#f5efe2';ctx.fillRect(wx-.068,wy-.008,.136,.15);
+  ctx.fillStyle='#355e7a';ctx.fillRect(wx-.05,wy+.006,.1,.125);
+  ctx.fillStyle='rgba(255,255,255,.55)';ctx.fillRect(wx-.04,wy+.012,.025,.11);
+  ctx.strokeStyle='#f5efe2';ctx.lineWidth=.008;ctx.beginPath();ctx.moveTo(wx,wy+.006);ctx.lineTo(wx,wy+.13);ctx.stroke();
+  if(wy<0){ctx.strokeStyle='#263238';ctx.lineWidth=.012;ctx.beginPath();ctx.moveTo(wx-.085,wy+.1);ctx.lineTo(wx+.085,wy+.1);ctx.moveTo(wx-.085,wy+.155);ctx.lineTo(wx+.085,wy+.155);
+   for(let j=0;j<6;j++){const x=wx-.085+j*.034;ctx.moveTo(x,wy+.1);ctx.lineTo(x,wy+.155)}ctx.stroke()}}
+ // the door, with a step and a fanlight
+ ctx.fillStyle='#f5efe2';rr(-.075,.2,.15,.18,.02);ctx.fill();
+ ctx.fillStyle=DOOR;rr(-.055,.215,.11,.165,.015);ctx.fill();
+ ctx.fillStyle='rgba(255,235,150,.7)';ctx.beginPath();ctx.arc(0,.232,.045,Math.PI,0);ctx.fill();
+ circ(.03,.31,.01,'#f2b632');
+ ctx.fillStyle='#d8d1c2';ctx.fillRect(-.09,.37,.18,.02);
+}
+// a little stall selling custard tarts, under a striped awning
+function nataStall(v){
+ const k=pickV(v,2),A=k?['#f2b705','#fff8ef']:['#2d62b5','#fff8ef'];
+ gshadow(0,.385,.4,.05);
+ ctx.fillStyle='#8d5f3a';ctx.fillRect(-.34,-.2,.04,.58);ctx.fillRect(.3,-.2,.04,.58);
+ ctx.fillStyle='#a1887f';rr(-.36,.12,.72,.26,.02);ctx.fill();ctx.fillStyle='#bcaaa4';rr(-.36,.12,.72,.05,.02);ctx.fill();   // the counter
+ ctx.fillStyle='#eceff1';rr(-.3,.04,.6,.08,.02);ctx.fill();                                                        // a tray
+ for(let r=0;r<2;r++)for(let i=0;i<5;i++){const x=-.24+i*.12+r*.06,y=.06-r*.055;if(r&&i>3)continue;
+  circ(x,y,.045,'#c98a3a');circ(x,y,.034,'#f3c35a');circ(x-.012,y-.01,.009,'#7a3e12');circ(x+.012,y+.004,.007,'#8d4a17');circ(x,y+.014,.006,'#7a3e12')}   // golden tarts with burnt spots
+ // the awning
+ for(let i=0;i<6;i++){ctx.fillStyle=A[i%2];ctx.beginPath();ctx.moveTo(-.4+i*.133,-.2);ctx.lineTo(-.4+(i+1)*.133,-.2);ctx.lineTo(-.4+(i+1)*.133,-.1);ctx.quadraticCurveTo(-.4+(i+.5)*.133,-.05,-.4+i*.133,-.1);ctx.closePath();ctx.fill()}
+ ctx.fillStyle=A[0];ctx.beginPath();ctx.moveTo(-.4,-.2);ctx.lineTo(-.32,-.34);ctx.lineTo(.32,-.34);ctx.lineTo(.4,-.2);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(-.3,-.32);ctx.lineTo(.3,-.32);ctx.lineTo(.33,-.27);ctx.lineTo(-.33,-.27);ctx.fill();
+}
+function obstacleLisbon(c){scene(c,v=>c.ob===0?orangeTree(v):c.ob===1?lisbonHouse(v):c.ob===2?fountain(v):c.ob===3?flowerBox(v):nataStall(v))}
+// the trams, seen from above: a little single car with a trolley pole trailing behind it up to the wire
+function lisbonBody(p,f,kind,shake,tilt,pirate,pole){
+ ctx.save();ctx.translate(p.x+shake,p.y);ctx.rotate(p.ang+(kind==='front'?tilt:tilt*.5));
+ const L=cs*.26,Wd=cs*.165,body=pirate&&!SK.baddie?'#262626':f.c,edge=isWhite(f)?'#9e9e9e':(pirate?'#000':f.d);
+ ctx.fillStyle='rgba(0,0,0,.2)';rr(-L+cs*.02,-Wd+cs*.03,2*L,2*Wd,Wd*.8);ctx.fill();
+ ctx.fillStyle=body;rr(-L,-Wd,2*L,2*Wd,Wd*.8);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=cs*.03;ctx.stroke();
+ ctx.fillStyle=pirate&&!SK.baddie?'#5d5d5d':'#fbf4e2';rr(-L*.8,-Wd*.72,L*1.6,Wd*1.44,Wd*.55);ctx.fill();          // the pale roof
+ ctx.fillStyle=pirate&&!SK.baddie?'#c62828':f.l;rr(-L*.55,-Wd*.3,L*1.1,Wd*.6,Wd*.3);ctx.fill();                 // the raised middle of the roof
+ ctx.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<4;i++)circ(-L*.38+i*L*.25,0,cs*.012,'rgba(0,0,0,.25)');           // little roof vents
+ if(kind==='front'){circ(L*.97,0,cs*.032,'#fff6b0');ctx.fillStyle='#cfe8ff';rr(L*.8,-Wd*.62,L*.12,Wd*1.24,Wd*.2);ctx.fill()}
+ if(kind==='rear'||kind==='solo'){circ(-L*.97,-Wd*.55,cs*.024,'#ff3b30');circ(-L*.97,Wd*.55,cs*.024,'#ff3b30')}
+ if(kind!=='front'&&kind!=='solo'){ctx.fillStyle='#3a3a3a';rr(L*.96,-Wd*.2,cs*.08,Wd*.4,cs*.02);ctx.fill()}       // the coupling to the car in front
+ if(pole){ctx.strokeStyle='#2b2b2b';ctx.lineCap='round';ctx.lineWidth=cs*.024;ctx.beginPath();ctx.moveTo(-L*.3,0);ctx.lineTo(-L*1.45,0);ctx.stroke();
+  circ(-L*.3,0,cs*.03,'#555');circ(-L*1.45,0,cs*.026,'#9aa1a8')}                                               // the trolley pole, and its wheel on the wire
+ if(pirate&&!SK.baddie&&kind!=='rear'){ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(L*.1,-Wd*.2);ctx.lineTo(-L*.3,-Wd*1.4);ctx.lineTo(L*.1,-Wd*1.1);ctx.closePath();ctx.fill();circ(-L*.08,-Wd*.95,cs*.028,'#fff')}
+ ctx.restore();
+}
+function vehicleLisbon(tr){
+ const f=vf(tr),shake=tr.shake*Math.sin(tNow*60)*cs*.04,tilt=tr.state==='crashed'?.35:0,nc=tr.cars||1;
+ for(let k=nc;k>=1;k--){if(tr.s-CAR*k<0)continue;lisbonBody(trainPos(tr,tr.s-CAR*k),f,k===nc?'rear':'mid',shake,tilt,tr.pirate,false)}
+ lisbonBody(trainPos(tr,tr.s),f,nc>1?'front':'solo',shake,tilt,tr.pirate,true);
+}
+// ---- home screen: little yellow trams climbing a cobbled hill, with the river and the red bridge beyond ----
+function remodelado(c,f,route){   // one tram, side on; rails at y=0, nose to the right
+ const white=isWhite(f),Y='#f2b705',Yd='#c99400',cream='#fbf4e2';
+ // wheels: a single short truck under the middle
+ c.fillStyle='#2b2b2b';for(const dx of [-9,9]){c.beginPath();c.arc(dx,-5,5.5,0,7);c.fill()}
+ c.fillStyle='#6d7178';for(const dx of [-9,9]){c.beginPath();c.arc(dx,-5,1.8,0,7);c.fill()}
+ c.fillStyle='#3a3a3a';tbox(c,-15,-11,30,4,1.5);c.fill();
+ // the body: yellow below, cream round the windows, with a rounded end at each end
+ const body=()=>{c.beginPath();c.moveTo(-31,-9);c.lineTo(31,-9);c.quadraticCurveTo(36,-9,36,-15);c.lineTo(36,-35);c.quadraticCurveTo(36,-41,30,-42);c.lineTo(-30,-42);c.quadraticCurveTo(-36,-41,-36,-35);c.lineTo(-36,-15);c.quadraticCurveTo(-36,-9,-31,-9);c.closePath()};
+ body();c.fillStyle=Y;c.fill();
+ c.save();body();c.clip();
+ c.fillStyle=cream;c.fillRect(-40,-42,80,17);                                    // the cream band round the windows
+ c.fillStyle=white?'#bdbdbd':f.c;c.fillRect(-40,-25.5,80,2.6);                     // a stripe in the friend's colour
+ c.fillStyle=Yd;c.fillRect(-40,-12.5,80,3.5);                                      // the darker bottom edge
+ c.fillStyle='rgba(255,255,255,.35)';c.fillRect(-40,-41.5,80,1.5);
+ c.restore();
+ body();c.strokeStyle='rgba(90,60,0,.45)';c.lineWidth=1;c.stroke();
+ // windows: five down the side, the driver's windows at each end, and the door near the front
+ const glass=(X,Yy,W,H)=>{tbox(c,X,Yy,W,H,1.5);c.fillStyle='#cfe8ff';c.fill();c.strokeStyle='#8d6e63';c.lineWidth=1;c.stroke();
+  c.save();tbox(c,X,Yy,W,H,1.5);c.clip();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=1.6;c.beginPath();c.moveTo(X+W*.3,Yy+H);c.lineTo(X+W*.75,Yy);c.stroke();c.restore()};
+ for(let k=0;k<5;k++)glass(-27+k*8.6,-38.5,6.6,11);
+ glass(30,-38.5,4.5,11);glass(-34.5,-38.5,4.5,11);
+ c.fillStyle='#8d6e63';tbox(c,18.5,-39.5,9.5,30,1.5);c.fill();glass(19.5,-38.5,3.4,24);glass(23.6,-38.5,3.4,24);      // folding door
+ // the roof, its raised middle with little vents, and the route number at the front
+ c.fillStyle='#8a8f96';tbox(c,-37,-45,74,3.6,1.8);c.fill();
+ c.fillStyle='#a3a8ae';tbox(c,-22,-48.5,44,4,1.8);c.fill();c.fillStyle='rgba(0,0,0,.25)';for(let k=0;k<5;k++)c.fillRect(-17+k*8,-47.6,4,1.4);
+ c.fillStyle='#1d1f22';tbox(c,23,-46.5,13,6.5,1.2);c.fill();
+ c.fillStyle='#fff';c.font='700 5.4px Fredoka,ui-rounded,Trebuchet MS,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(route,29.5,-43.1);c.textBaseline='alphabetic';
+ // lamps, and the guard at the front that sweeps the rails
+ c.fillStyle='rgba(255,236,150,.45)';c.beginPath();c.arc(36.5,-17,4.5,0,7);c.fill();c.fillStyle='#fffbe6';c.beginPath();c.arc(36.5,-17,2.2,0,7);c.fill();
+ c.fillStyle='#ff3b30';c.beginPath();c.arc(-36.5,-17,1.8,0,7);c.fill();
+ c.fillStyle='#3a3a3a';c.fillRect(33,-8,5,3);c.fillRect(-38,-8,5,3);
+ fitName(c,f.name,-2,-14,48,11.5,white?'#424242':f.d);
+}
+function titleLisbon(c,w,h){
+ const v=55,G=92,list=titleList(),n=list.length,span=n*G+600,sp=(tNow*v)%(w+span)-300,run=tNow*v;
+ const rise=h*.26,base=h*.9,yS=x=>base-x*rise/w,ang=Math.atan2(-rise,w),up=64,yW=x=>yS(x)-up;
+ // far away: the river, the hills beyond, and the red suspension bridge
+ const ry=h*.5;
+ c.fillStyle='#a9c7a0';c.beginPath();c.moveTo(0,ry);for(let x=0;x<=w;x+=20)c.lineTo(x,ry-6-Math.sin(x*.02)*4-Math.sin(x*.05)*2);c.lineTo(w,ry);c.fill();
+ const rg=c.createLinearGradient(0,ry,0,ry+28);rg.addColorStop(0,'#7fb3d8');rg.addColorStop(1,'#5d97c6');c.fillStyle=rg;c.fillRect(0,ry,w,40);
+ c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=1;for(let i=0;i<9;i++){const x=((i*53+run*.08)%(w+40))-20,y=ry+5+(i%3)*6;c.beginPath();c.moveTo(x,y);c.lineTo(x+7,y);c.stroke()}
+ const b1=w*.08,b2=w*.38,deck=ry-7,top=ry-40;
+ c.strokeStyle='#c0392b';c.lineWidth=1.4;c.beginPath();c.moveTo(b1-50,deck+2);c.quadraticCurveTo((b1-50+b1)/2,deck-2,b1,top+2);c.quadraticCurveTo((b1+b2)/2,deck+24,b2,top+2);c.quadraticCurveTo((b2+b2+60)/2,deck-2,b2+60,deck+2);c.stroke();   // the main cables
+ c.lineWidth=.6;for(let x=b1+6;x<b2;x+=6){const t=(x-b1)/(b2-b1),u=2*t*(1-t),cy=(top+2)*(1-u)+(deck+24)*u;c.beginPath();c.moveTo(x,cy);c.lineTo(x,deck);c.stroke()}
+ c.fillStyle='#b23a2e';c.fillRect(b1-60,deck,b2-b1+130,2.4);
+ for(const bx of [b1,b2]){c.fillStyle='#c0392b';c.fillRect(bx-2.6,top,2,deck-top+8);c.fillRect(bx+.6,top,2,deck-top+8);c.fillRect(bx-2.6,top+6,5.2,1.4);c.fillRect(bx-2.6,top+18,5.2,1.4)}
+ // a hillside of little houses beyond the street, uphill
+ for(let k=0;k<2;k++){const ox=((-run*.12)%(w*1.2))+k*w*1.2+w*.45;
+  for(let i=0;i<14;i++){const hx=ox+(i%7)*18+((i/7|0)%2)*9,hy=ry-10-(i/7|0)*13-((i*37)%9),col=['#f6d6c8','#fbe8a6','#cfe0f2','#f5f0e6','#f2c1a0'][i%5];
+   c.fillStyle=col;c.fillRect(hx,hy,15,11);c.fillStyle='#c8643b';c.beginPath();c.moveTo(hx-1,hy);c.lineTo(hx+7.5,hy-5);c.lineTo(hx+16,hy);c.fill();
+   c.fillStyle='rgba(40,60,80,.45)';c.fillRect(hx+3,hy+3,3,4);c.fillRect(hx+9,hy+3,3,4)}}
+ // the street's houses: in groups, with gaps to look out over the river; each stands on the hill
+ const P=260,off=(run*.5)%P,ties=[];
+ for(let g=-1;g<=Math.ceil(w/P)+1;g++){const gx=g*P-off+40;
+  for(let j=0;j<3;j++){const bw=[54,46,60][j],bx=gx+[0,56,104][j],bb=yS(bx+bw/2)-5,bh=[78,64,90][j]+(g*7&15),tile=j===1||(g&1)&&j===0;
+   if(bx>w+10||bx+bw<-10)continue;
+   const col=['#f4d77a','#f3c7c4','#f5f0e6','#cfe0f2'][(g*3+j)&3],tc=['#2d62b5','#2e8b57','#2d62b5'][j];
+   if(tile){c.save();c.beginPath();c.rect(bx,bb-bh,bw,bh);c.clip();c.fillStyle=c.createPattern(azulejo(tc),'repeat');c.save();c.translate(bx,bb-bh);c.scale(.45,.45);c.fillRect(0,0,bw/.45,bh/.45);c.restore();c.restore()}
+   else{c.fillStyle=col;c.fillRect(bx,bb-bh,bw,bh)}
+   ties.push([bx+bw*.5,bb-bh+18]);c.fillStyle='#f5efe2';c.fillRect(bx-2,bb-bh-3,bw+4,4);
+   c.fillStyle='#c8643b';c.beginPath();c.moveTo(bx-3,bb-bh-3);c.lineTo(bx+4,bb-bh-10);c.lineTo(bx+bw-4,bb-bh-10);c.lineTo(bx+bw+3,bb-bh-3);c.fill();
+   for(let r=0;r*20+14<bh-14;r++)for(let q=0;q<Math.floor(bw/16);q++){const wx=bx+6+q*16,wy=bb-bh+8+r*20;
+    c.fillStyle='#f5efe2';c.fillRect(wx-1.5,wy-1.5,10,15);c.fillStyle='#355e7a';c.fillRect(wx,wy,7,12);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(wx+1,wy+1,2,10);
+    if(r===0){c.strokeStyle='#263238';c.lineWidth=.9;c.beginPath();c.moveTo(wx-3,wy+9);c.lineTo(wx+10,wy+9);c.moveTo(wx-3,wy+13);c.lineTo(wx+10,wy+13);for(let s=0;s<5;s++){c.moveTo(wx-3+s*3.2,wy+9);c.lineTo(wx-3+s*3.2,wy+13)}c.stroke()}}
+   if(j===1&&(g&1)){c.strokeStyle='#9e9e9e';c.lineWidth=.6;c.beginPath();c.moveTo(bx+4,bb-bh+30);c.quadraticCurveTo(bx+bw/2,bb-bh+35,bx+bw-4,bb-bh+30);c.stroke();   // washing on a line
+    for(let s=0;s<4;s++){c.fillStyle=['#e53935','#fff','#42a5f5','#fdd835'][s];c.fillRect(bx+9+s*9,bb-bh+32,5,6)}}
+  }}
+ // the street: setts going up the hill, the rail, and the pavement in front with its black waves
+ c.fillStyle='#8d9095';c.beginPath();c.moveTo(0,yS(0)-4);c.lineTo(w,yS(w)-4);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+ c.fillStyle='rgba(0,0,0,.12)';for(let x=-((run)%9);x<w;x+=9)for(let r=0;r<2;r++){const yy=yS(x)+1+r*5;c.fillRect(x+(r?4:0),yy,6,3)}
+ c.strokeStyle='#2c2e31';c.lineWidth=2.4;c.beginPath();c.moveTo(0,yS(0));c.lineTo(w,yS(w));c.stroke();
+ c.strokeStyle='#d7dde3';c.lineWidth=.8;c.beginPath();c.moveTo(0,yS(0)-.8);c.lineTo(w,yS(w)-.8);c.stroke();
+ c.fillStyle='#f1ece1';c.beginPath();c.moveTo(0,yS(0)+11);c.lineTo(w,yS(w)+11);c.lineTo(w,h);c.lineTo(0,h);c.fill();
+ c.strokeStyle='#3a3a3e';c.lineWidth=2.2;c.beginPath();for(let x=0;x<=w;x+=4){const y=yS(x)+16+Math.sin((x+run)*.09)*2.6;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ c.beginPath();for(let x=0;x<=w;x+=4){const y=yS(x)+23+Math.sin((x+run)*.09+Math.PI)*2.6;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
+ // the wire, and its hangers up to the houses
+ c.strokeStyle='#2f3236';c.lineWidth=1.1;c.beginPath();c.moveTo(0,yW(0));c.lineTo(w,yW(w));c.stroke();
+ c.strokeStyle='rgba(47,50,54,.55)';c.lineWidth=.6;for(const [tx2,ty2] of ties){if(ty2<yW(tx2)-4){c.beginPath();c.moveTo(tx2,ty2);c.lineTo(tx2-8,yW(tx2-8));c.stroke();c.fillStyle='#455a64';c.fillRect(tx2-1.2,ty2-1.2,2.4,2.4)}}
+ // the trams
+ const sparks=[];
+ list.forEach((f,i)=>{
+  const x=sp-i*G;if(x<-60||x>w+60)return;
+  const y=yS(x),bob=Math.sin(tNow*9+i)*.5,route=['25E','28E','12E','24E','18E'][i%5];
+  c.save();c.translate(x,y+bob);c.rotate(ang);remodelado(c,f,route);
+  // where the trolley pole starts, on the roof
+  const bx=-15,by=-48.5;c.restore();
+  const ca=Math.cos(ang),sa=Math.sin(ang),px=x+bx*ca-by*sa,py=y+bob+bx*sa+by*ca;
+  const tx=px-30,ty=yW(tx)+1.2;
+  c.strokeStyle='#2b2b2b';c.lineWidth=1.8;c.lineCap='round';c.beginPath();c.moveTo(px,py);c.lineTo(tx,ty);c.stroke();
+  c.fillStyle='#555';c.beginPath();c.arc(px,py,2,0,7);c.fill();c.fillStyle='#9aa1a8';c.beginPath();c.arc(tx,ty,1.8,0,7);c.fill();
+  c.strokeStyle='rgba(60,50,40,.6)';c.lineWidth=.6;const rx=x-36*ca+(-30)*-sa,ryy=y+bob-36*sa+(-30)*ca;c.beginPath();c.moveTo(tx,ty);c.quadraticCurveTo((tx+rx)/2,Math.max(ty,ryy)+4,rx,ryy);c.stroke();   // the rope to pull the pole down
+  c.lineCap='butt';sparks.push([tx,ty]);
+ });
+ // now and then a spark at a trolley wheel
+ const tick=Math.floor(tNow*8),hs=thash(tick+7);
+ if(sparks.length&&hs%4===0){const [sx,sy]=sparks[hs%sparks.length];c.fillStyle='rgba(255,245,170,.55)';c.beginPath();c.arc(sx,sy,5,0,7);c.fill();
+  c.strokeStyle='#fff7c2';c.lineWidth=1.2;c.beginPath();for(let k=0;k<4;k++){const a=k*Math.PI/4+(hs&7)*.2;c.moveTo(sx+Math.cos(a)*1.4,sy+Math.sin(a)*1.4);c.lineTo(sx+Math.cos(a)*4.6,sy+Math.sin(a)*4.6)}c.stroke()}
+ // gulls gliding over
+ for(let k=0;k<2;k++){const t=(tNow*.06+k*.45)%1,gx=w+30-t*(w+80),gy=h*(.12+k*.1)+Math.sin(tNow*.8+k)*4,fl=Math.sin(tNow*(6+k)+k)*3;
+  c.strokeStyle='#5f6368';c.lineWidth=1.4;c.lineCap='round';c.beginPath();c.moveTo(gx-7,gy-fl*.6);c.quadraticCurveTo(gx-3.5,gy-3-fl,gx,gy);c.quadraticCurveTo(gx+3.5,gy-3-fl,gx+7,gy-fl*.6);c.stroke();c.lineCap='butt'}
+}
+
 const SKINS={
  rail:{label:'Trains',place:'Railway',word:'train',ground:['#7cc65d','#86cf68'],disc:['#7a4a24','#c98d4b'],
   obn:['a tree','a big rock','the pond','the flowers','a sheep'],
@@ -3181,6 +3383,10 @@ const SKINS={
  tram:{label:'Trams',place:'Tramway',word:'tram',ground:['#cfc8bd','#c6bfb3'],disc:['#4a4d52','#9a9da1'],groundDeco:cobbles,sparks:true,
   obn:['a tree','a house','the fountain','a flower box','a market stall'],
   track:trackTram,vehicle:vehicleTram,depot:depotTram,station:stationTram,obstacle:obstacleTram,wires:tramWires,title:titleTram,
+  start(){tone(1568,.18,'sine',.12);tone(1568,.25,'sine',.12,.28)}},   // ding ding!
+ lisbon:{label:'Lisbon Trams',place:'Lisbon Tramway',word:'tram',ground:['#efe8da','#e7dfcf'],disc:['#4a4d52','#9a9da1'],groundDeco:calcada,sparks:true,
+  obn:['an orange tree','a tiled house','the fountain','a flower box','a custard tart stall'],
+  track:trackTram,vehicle:vehicleLisbon,depot:depotTram,station:stationTram,obstacle:obstacleLisbon,wires:tramWires,title:titleLisbon,
   start(){tone(1568,.18,'sine',.12);tone(1568,.25,'sine',.12,.28)}},   // ding ding!
  boat:{label:'Boats',place:'Canal',word:'boat',ground:['#8fd36f','#84cb64'],disc:['#8d8576','#cfc6b5'],groundDeco:daisies,wake:true,
   obn:['a willow tree','a big rock','the lily pond','the bulrushes','a sheep'],
