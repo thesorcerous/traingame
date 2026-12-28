@@ -29,6 +29,7 @@ Also only in the test version so far:
 - **Against the clock** for Grown-ups: a switch in the level list. Each level gets a firm time limit, and your best time is kept.
 - **Sticker book**: finishing a level for the first time wins a sticker (43 of them: animals, things that go, trees, flowers, around town and on the railway). When the book is full, more first wins make the stickers shiny. Players who already have progress start with a few. Tap a sticker to hear its name.
 - **Road markings** fit each piece exactly, so the white lines run on smoothly whichever pieces meet.
+- **New home-screen pictures**: a modern tram with proper pantographs on the wires, a more detailed train with turning wheels and billowing steam, narrowboats on tow ropes with ducks paddling by, and cars, double-decker buses and tractors along a country lane.
 
 ## Make your own levels (test version)
 
