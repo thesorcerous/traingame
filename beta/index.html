@@ -1785,7 +1785,7 @@ function segPt(cx,cy,a,b,t){
 }
 // The line of a piece of track, `off` to one side of the middle. Curves are true arcs, so every piece meets its
 // neighbours exactly at the edge of its square (`ext` can reach past the edge).
-function trackPath(x,y,a,b,off,ext){
+function trackPath(x,y,a,b,off,ext,steps){
  ctx.beginPath();
  const P=segPt(x,y,a,b,0),Q=segPt(x,y,a,b,1);
  if(a===4||b===-1||b===4||b===opp(a)){   // a straight, or half a piece from an edge to the middle
@@ -1794,8 +1794,13 @@ function trackPath(x,y,a,b,off,ext){
  }
  const A=MID[a],B=MID[b],C=[A[0]+B[0],A[1]+B[1]],ta=Math.atan2(A[1]-C[1],A[0]-C[0]);
  let dth=Math.atan2(B[1]-C[1],B[0]-C[0])-ta;while(dth>Math.PI)dth-=2*Math.PI;while(dth<-Math.PI)dth+=2*Math.PI;
- const s=Math.sign(dth),R=Math.max(.1,cs*.5-s*off),ea=ext/R;
- ctx.arc((x+.5+C[0])*cs,(y+.5+C[1])*cs,R,ta-s*ea,ta+dth+s*ea,dth<0);
+ const s=Math.sign(dth),R=Math.max(.1,cs*.5-s*off),ea=ext/R,cx=(x+.5+C[0])*cs,cy=(y+.5+C[1])*cs,t0=ta-s*ea,t1=ta+dth+s*ea;
+ if(steps){   // the curve as short straight steps, for dashed lines: on iPhone and iPad, Safari draws dashes along a true arc as one solid line
+  let L=0,px=cx+R*Math.cos(t0),py=cy+R*Math.sin(t0);ctx.moveTo(px,py);
+  for(let i=1;i<=steps;i++){const t=t0+(t1-t0)*i/steps,qx=cx+R*Math.cos(t),qy=cy+R*Math.sin(t);ctx.lineTo(qx,qy);L+=Math.hypot(qx-px,qy-py);px=qx;py=qy}
+  return L;
+ }
+ ctx.arc(cx,cy,R,t0,t1,dth<0);
  return R*Math.abs(dth)+2*ext;
 }
 // Dashes that fit a piece exactly: a whole number of repeats, with half a gap at each end, so the pattern runs on
@@ -2622,7 +2627,7 @@ function trackBoat(x,y,a,b,style){
  line(0,cs*.44,C[1]);                       // the water
  line(0,cs*.22,towardWhite(C[1],.14));
  const flow=tNow*.95;   // repeats a second, the same on every piece so the ripples stay joined up as they move
- for(const [off,ph] of [[-cs*.09,.25],[cs*.09,-.25]]){const L=trackPath(x,y,a,b,off,0);fitDash(L,cs*.25,.26,flow+ph);ctx.lineWidth=cs*.025;ctx.strokeStyle='rgba(255,255,255,.48)';ctx.stroke()}
+ for(const [off,ph] of [[-cs*.09,.25],[cs*.09,-.25]]){const L=trackPath(x,y,a,b,off,0,16);fitDash(L,cs*.25,.26,flow+ph);ctx.lineWidth=cs*.025;ctx.strokeStyle='rgba(255,255,255,.48)';ctx.stroke()}
  ctx.setLineDash([]);ctx.lineDashOffset=0;
  if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);ctx.fillStyle=C[0];rr(-cs*.06,-cs*.29,cs*.12,cs*.58,cs*.04);ctx.fill();ctx.restore()}  // end of the canal
  ctx.lineCap='round';
@@ -2802,7 +2807,7 @@ function trackRoad(x,y,a,b,style){
  line(0,cs*.62,'#b9bcbf');                                  // kerbs
  line(0,cs*.52,ROADC[style]||'#565c62');                    // the road
  if(style!=='pirate'){const ec=towardWhite(ROADC[style]||'#565c62',.75);line(-cs*.21,cs*.02,ec);line(cs*.21,cs*.02,ec)}
- {const L=trackPath(x,y,a,b,0,0);fitDash(L,cs/6,.5,0);ctx.lineWidth=cs*.03;ctx.strokeStyle=style==='pirate'?'rgba(255,255,255,.25)':'#f5f5f5';ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0}
+ {const L=trackPath(x,y,a,b,0,0,16);fitDash(L,cs/6,.5,0);ctx.lineWidth=cs*.03;ctx.strokeStyle=style==='pirate'?'rgba(255,255,255,.25)':'#f5f5f5';ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0}
  if(b===-1){const p=pts[N];ctx.save();ctx.translate(p.x,p.y);ctx.rotate(pts[0].ang);for(let i=0;i<4;i++){ctx.fillStyle=i%2?'#fff':'#e53935';ctx.fillRect(-cs*.04,-cs*.26+i*cs*.13,cs*.08,cs*.13)}ctx.restore()}   // road closed
  ctx.lineCap='round';
 }
