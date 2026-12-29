@@ -69,6 +69,8 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(
 #go{background:var(--go);color:#fff;min-width:150px;font-size:28px}
 #go.stop{background:var(--red)}
 #help.glow{animation:glow 1s ease-in-out infinite alternate}
+#go.glow{animation:goglow .8s ease-in-out infinite alternate}
+@keyframes goglow{from{box-shadow:0 0 0 0 rgba(255,210,63,0),0 6px 0 rgba(0,0,0,.15)}to{box-shadow:0 0 0 9px rgba(255,210,63,.9),0 6px 0 rgba(0,0,0,.15)}}
 @keyframes glow{from{background:#fff}to{background:var(--sun)}}
 @media (orientation:landscape) and (min-width:700px){
  #main{flex-direction:row}
@@ -144,6 +146,9 @@ body.xmas #title{background:linear-gradient(#6e9fd6 0,#cfe2f5 55%,#f2f7fc 55%)}
 body.xmas #app{background:linear-gradient(#7aa9dc 0,#d6e6f6 60%,#eef4fa 60%)}
 body.easter #title{background:linear-gradient(#9fdaf8 0,#e8f7ff 55%,#9bd36a 55%)}
 body.easter #app{background:linear-gradient(#a3dcf8 0,#e6f6ff 60%,#93d66a 60%)}
+body.halloween #title{background:linear-gradient(#2c1f4a 0,#6f4683 30%,#e8955a 55%,#8f9e48 55%)}
+body.halloween #ttl{color:#fff4e0;text-shadow:0 3px 0 rgba(0,0,0,.25)}
+body.halloween #app{background:linear-gradient(#f0c08e 0,#fbe3c6 60%,#a3b85a 60%)}
 #title{background:linear-gradient(#7fd0ff 0,#c4ecff 55%,#6fbf5f 55%);flex-direction:column;gap:18px;text-align:center}
 #title h1{margin:0;font-size:48px;font-size:clamp(40px,9vw,72px);line-height:1.05;color:var(--deep);font-weight:700}
 #title p{margin:0;font-size:20px}
@@ -302,10 +307,10 @@ function makeDescs(r,n,G,nd,l){
 }
 
 const PIRATE={name:'Pirates!',badge:'Pirates!',c:'#2b2b2b',d:'#c62828',l:'#5c5c5c',pirate:true};
-const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals','Switch in Time',null,'Beat the Clock','Rolling Start'];
-const ORDER=[1,2,3,4,7,8,5,10,11];                    // kids' stages in the order shown
-const NEXT={1:2,2:3,3:4,4:7,7:8,8:10,10:11,11:5};
-const SNUM={1:1,2:2,3:3,4:4,7:5,8:6,5:7,10:8,11:9};          // number shown to the player
+const STAGES=[null,'Track Builder','Twisty Track','Traffic Lights','Pirate Trains','Super Mix','Grown-ups','Magic Portals','Switch in Time',null,'Beat the Clock','Rolling Start',null,"Witch's Spell"];
+const ORDER=[1,2,3,4,7,8,5,10,11,13];                    // kids' stages in the order shown
+const NEXT={1:2,2:3,3:4,4:7,7:8,8:10,10:11,11:13,13:5};
+const SNUM={1:1,2:2,3:3,4:4,7:5,8:6,5:7,10:8,11:9,13:10};          // number shown to the player
 const PCOL=[{c:'#8e24aa',l:'#e1bee7'},{c:'#ff6f00',l:'#ffe0b2'},{c:'#00acc1',l:'#b2ebf2'},{c:'#e91e63',l:'#f8bbd0'}];
 const DX=[0,1,0,-1],DY=[-1,0,1,0];
 const opp=d=>(d+2)%4;
@@ -347,7 +352,13 @@ function cfg(s,l){
   return Object.assign({},base,{size,trains,L:Math.max(3,Math.round(total/trains)),fixedFrac:Math.max(.05,.3-l*.015),rotFrac:l<8?0:Math.min(.35,(l-7)*.03),
    maxCars:l>=10?2:1,obstacleFrac:Math.min(.4,.12+l*.01),gems:Math.min(1+Math.floor(l/6),3),decoys:l<=3?0:l<=10?1:2,tunnelChance:.3});
  }
+ if(s===13){ // Witch's Spell: partway through, the witch turns a piece of track into a giant pumpkin; build a way round
+  const size=l<=6?6:7,trains=l<12?1:2;
+  return Object.assign({},base,{size,trains,spell:'wait',L:Math.max(6,Math.round(size*size*(.22+l*.005)/trains)),fixedFrac:Math.max(.12,.38-l*.012),
+   rotFrac:l<6?0:Math.min(.3,.08+l*.012),switches:0,obstacleFrac:Math.min(.3,.12+l*.008),gems:Math.min(1+Math.floor(l/4),4),maxCars:l>=10?2:1,tunnelChance:0});
+ }
  if(s===6){ // Grown-ups: long winding routes that cross themselves; every gem must be collected
+  if(l%5===0)return Object.assign({},base,{size:l<=6?8:9,trains:l<20?1:2,expert:true,selfCross:true,spell:'go',L:Math.round((l<=6?64:81)*(l<20?.42:.28)),fixedFrac:.04,rotFrac:.3,switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.15,gemFrac:.4,maxCars:3,dShare:.3,tunnels:1+(l%3===0?1:0)});   // the witch visits
   const size=l<=6?8:9,trains=l<=4?1:l<=12?2:3,k=l%4;
   return Object.assign({},base,{size,trains,expert:true,selfCross:true,L:Math.round(size*size*(trains===1?0.42:trains===2?0.5:.54)/trains),fixedFrac:.04,rotFrac:.3,
    switches:Math.min(4,1+Math.floor(l/4)),decoyRot:3,obstacleFrac:.2,gemFrac:.4,maxCars:3,pirateCars:2,crossing:k===1&&trains>=2,pirate:k===2,portals:k===3,pirateSpeed:.85,dShare:.3,rev:k===1||k===2?null:{kinds:['dcurve','merge'],gap:6,min:0,bias:.4},tunnels:1+(l%3===0?1:0)});
@@ -568,6 +579,33 @@ function rollOK(o){
  for(const q of jobs){done+=q.w;if(done>q.t-.8)return false}
  return true;
 }
+// the witch's levels: along a train's way there must be room to build a way round a square, over open ground and back
+// onto the track further on, without missing out a gem. Children's levels: in the middle of every train's way.
+// Grown-ups' (the trains keep going): far enough along one train's way that there is time to build it.
+const SPELL_ANIM=1.05,SPELL_REACT=2.6,SPELL_SQ=.25;
+// how many squares in front of a train (going v squares a second) a way round with n new squares must start, so that a
+// quick (not superhuman) player can see the spell land, then draw from the track before it, round, and onto the track after it
+const spellLeadSq=(v,n)=>v*(SPELL_ANIM+SPELL_REACT+SPELL_SQ*(n+4));
+function spellOK(V){
+ const N=V.size,at=(x,y)=>x>=0&&y>=0&&x<N&&y<N?V.cells[y*N+x]:null,free=c=>!!c&&c.t==='empty'&&!c.sol&&!c.tun;
+ const go=V.spell==='go',v=TRAIN_V*(V.expert?1.35:1)*(V.speed||1),near=spellLeadSq(v,1)+3;   // she may come when the train is 2 squares out
+ const fits=P=>{
+  const n=P.length,gems=[0];P.forEach((q,m)=>{const c=at(q.x,q.y);gems.push(gems[m]+(c&&c.gem?1:0))});   // gems before square m
+  for(let j=go?2:Math.max(2,Math.floor(n*.3));j<=(go?n-3:Math.min(n-3,Math.ceil(n*.75)));j++){
+   const X=at(P[j].x,P[j].y);if(!X||X.tun||X.gem||X.signal||(X.t!=='empty'&&X.t!=='fixed'))continue;   // (the spell never lands on a gem)
+   const goal=new Map();
+   for(let k=j+1;k<n-1;k++){const R=at(P[k].x,P[k].y);if(!R||R.t!=='empty'||R.tun)continue;const ex=dirBetween(P[k],P[k+1]);
+    for(let d=0;d<4;d++)if(d!==ex){const q=at(R.x+DX[d],R.y+DY[d]);if(q&&!goal.has(q))goal.set(q,k)}}
+   for(let i=j-1;i>=1;i--){if(go&&i<near)break;const a=at(P[i].x,P[i].y);if(!a||a.t!=='empty'||a.tun)continue;
+    const inA=dirBetween(P[i],P[i-1]),dA=dirBetween(P[i],P[i+1]),Q=[],seen=new Set();
+    for(let d=0;d<4;d++)if(d!==inA&&d!==dA){const c=at(a.x+DX[d],a.y+DY[d]);if(free(c)){Q.push([c,1]);seen.add(c)}}
+    for(let q=0;q<Q.length;q++){const c=Q[q][0],m=Q[q][1];
+     if(goal.has(c)){const k=goal.get(c);if(gems[k]===gems[i+1]&&(!go||i-3>=spellLeadSq(v,m)))return true}
+     for(let d=0;d<4;d++){const e=at(c.x+DX[d],c.y+DY[d]);if(free(e)&&!seen.has(e)){seen.add(e);Q.push([e,m+1])}}}
+   }
+  }
+  return false};
+ return go?V.paths.some(fits):V.paths.every(fits)}
 function genLevel(s,l,G){
  const p=cfg(s,l);
  for(let tries=0;tries<400;tries++){
@@ -731,8 +769,9 @@ function genLevel(s,l,G){
   const out={s,l,speed:p.speed||1,kind:G&&G.learn?'learn':'puzzle',expert:!!p.expert,size,cells,gemsTotal:ng,paths:routes.map(x=>x.path),pirateSpeed:p.pirateSpeed,
    trains:routes.map((x,i)=>({friend:pick[i],cars:cars[i],depot:x.depot,dir:x.dir,station:x.path[x.path.length-1]})),
    tunnels,pirates:loop?[{loop:loop.map(c=>({x:c.x,y:c.y})),start:Math.floor(r()*loop.length),cars:p.pirateCars}]:[],
-   timed:p.timed||null,rolling:!!p.rolling,rollGap:p.rollGap||0};
-  if(p.rolling&&!rollOK(out))continue;   // too much to do before the train gets there: try another layout
+   timed:p.timed||null,rolling:!!p.rolling,rollGap:p.rollGap||0,spell:p.spell||null};
+  if(p.rolling&&!rollOK(out))continue;
+  if(p.spell&&!spellOK(out))continue;   // no room for the witch's way round: try another layout   // too much to do before the train gets there: try another layout
   return out;
  }
  return null;
@@ -1284,7 +1323,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;
 function roster(){const a=[];for(const n of [names.me,...names.friends]){const c=cleanName(n);if(c&&!a.includes(c))a.push(c)}return a}
 const gameOpts=s=>({roster:roster(),me:cleanName(names.me)||null,learn:s===0?(save.learn.what==='bonds'?Object.assign({},save.learn,{what:'numbers'}):save.learn):s===12?Object.assign({},save.learn,{what:'bonds'}):null});
 const learnName=s=>s===12?'Number bonds':{pictures:'Pictures',numbers:'Numbers',both:'Letters and numbers',bonds:'Numbers'}[save.learn.what]||'Letters';
-function setTitle(){document.body.classList.toggle('xmas',!!SK.santa);document.body.classList.toggle('easter',!!SK.bunny);const me=cleanName(names.me),t=me?me+"'s "+SK.place:'My '+SK.place;$('skinb').textContent='Style: '+SK.label;$('ttl').textContent=t;document.title=t+' (test)'}
+function setTitle(){document.body.classList.toggle('xmas',!!SK.santa);document.body.classList.toggle('easter',!!SK.bunny);document.body.classList.toggle('halloween',!!SK.jack);const me=cleanName(names.me),t=me?me+"'s "+SK.place:'My '+SK.place;$('skinb').textContent='Style: '+SK.label;$('ttl').textContent=t;document.title=t+' (test)'}
 
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
@@ -1364,10 +1403,12 @@ const INTRO={
  '8-1':['Switch in time','The train goes past the same piece twice and needs it set a different way each time. When the train has gone by, the piece glows and an arrow points at it: tap it to change it before the train comes back!'],
  '2-12':['Double curves','Some round pieces have two curves. Turn them so the curves point the right way. A train can use both curves, but only one train fits on a square at a time.'],
  '7-1':['Magic portals','A train that goes into a portal pops out of the other portal of the same colour. Trains can only go in through the open side.'],
+ '6-w':['Watch out for the witch!',"Now and then a witch flies in during the run and turns a piece of track in front of a train into a giant pumpkin. The trains keep going, so build a way round it, quick! She only comes when there's time to do it."],
  '6-1':['Grown-ups','Harder puzzles in the spirit of the classic rail maze games. Every gem must be collected before the trains get home, routes cross over themselves, and each use of Help costs a star.'],
  '10-1':['Beat the clock','Get the track ready before the clock runs out, then press GO to win a clock star. If the time runs out, the whistle blows and the train sets off anyway!'],
  '11-1':['Rolling start','This time the train sets off by itself after a count of three. Draw and turn the track in front of it before it gets there!'],
  '0-1':['Matching trains','Take each train to the station with the same letter, number or picture. Some stations are tricksters! Tap a train or a station to hear it.'],
+ '13-1':["Witch's spell",'Halfway through, a witch flies in and turns a piece of track into a giant pumpkin! Everything stops while you build a way round it. Then press GO.'],
  '12-1':['Number bonds','Each train has a number. Take it to the station with the number that makes 10 with it. 3 goes to 7, because 3 and 7 make 10!']
 };
 function listNames(list){return list.length===1?list[0]:list.slice(0,-1).join(', ')+' and '+list[list.length-1]}
@@ -1378,18 +1419,19 @@ function loadLevel(s,l,quiet){
  if(s>=1&&s!==6&&s!==12)save.cur={s,l};persist();
  $('lvl').textContent=s===0||s===12?`${learnName(s)} · Level ${l}`:s===6?`Grown-ups · Level ${l}`:`Stage ${SNUM[s]} · Level ${l}`;
  const ns=LV.trains.map(t=>t.friend.name);
- $('task').textContent=s===12?'Take each train to the station that makes 10!':s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${LV.trains[0].friend.title} home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'');
- if(LV.expert)$('task').textContent='Collect every gem and get everyone home';
+ $('task').textContent=s===12?'Take each train to the station that makes 10!':s===0?(ns.length===1?'Take the train to its matching station!':'Take each train to its matching station!'):(ns.length===1?`Get ${LV.trains[0].friend.title} home!`:`Get ${listNames(ns)} home!`)+(LV.pirates.length?' Watch out for pirates!':'')+(LV.spell?' Watch out for the witch!':'');
+ if(LV.expert)$('task').textContent='Collect every gem and get everyone home'+(LV.spell?'. Watch out for the witch!':'');
  $('task').textContent=W($('task').textContent);
  $('help').classList.remove('glow');
  closeModal();setGo();resize();
- const key=s+'-'+l;
+ const key=LV.spell==='go'&&!save.seen['6-w']?'6-w':s+'-'+l;   // the first grown-ups' level with the witch: what she does
  if(quiet){}
  else if(INTRO[key]&&!save.seen[key]){save.seen[key]=1;persist();showModal(`<h2>${INTRO[key][0]}</h2><p>${INTRO[key][1]}</p><div class="row"><button class="pill" data-a="ok">OK!</button></div>`)}
  else if(s===1&&l<=2)toast('Draw track with your finger from the shed to the station');
  else if(LV.rolling)toast('Get ready! The train sets off by itself');
 }
 function setGo(){const g=$('go'),C=LV&&LV.clock;
+ if(mode==='spell'){g.textContent='GO!';g.classList.remove('stop');g.classList.toggle('glow',!!(SP&&SP.changed));return}g.classList.remove('glow');
  if(mode==='edit'){g.textContent=C&&C.kind==='roll'&&C.left>0?String(Math.ceil(C.left)):'GO!';g.classList.remove('stop')}else{g.textContent='STOP';g.classList.add('stop')}}
 /* ---------- the clock ---------- */
 // Timed levels: the clock runs while you get the track ready. Press GO before it runs out (children win a clock star,
@@ -1436,10 +1478,10 @@ let toastT=0;function toast(m){const t=$('toast');t.textContent=W(m);t.classList
 
 /* ---------- input ---------- */
 // you can draw before GO, and on a rolling start while the trains are going too (but not under a train)
-const canDraw=()=>mode==='edit'||(mode==='run'&&!!LV&&!!LV.rolling);
+const canDraw=()=>mode==='edit'||(mode==='spell'&&!!SP&&SP.changed)||(mode==='run'&&!!LV&&(!!LV.rolling||(!!SP&&SP.changed&&SP.go)));
 function connect(A,B){
  if(!A||!B)return;const d=dirBetween(A,B);if(d<0)return;
- if(mode==='run'&&(busy(A)||busy(B)))return;
+ if((mode==='run'||mode==='spell')&&(busy(A)||busy(B)))return;
  if(A.t==='ob'||B.t==='ob')return;
  if(!(drawable(A)||accepts(A,d)))return;
  if(!(drawable(B)||accepts(B,opp(d))))return;
@@ -1448,11 +1490,17 @@ function connect(A,B){
  if(drawable(B))ch=addConn(B,opp(d))||ch;
  if(ch)sfx.click();
 }
+// does the track leaving square c by side e run into scenery (only ever the witch's pumpkin, or what her spell moved)?
+function toScenery(c,e){let x=c.x,y=c.y,d=e;
+ for(let g=0;g<LV.size*LV.size;g++){const nb=cellAt(x+DX[d],y+DY[d]);if(!nb)return false;if(nb.t==='ob')return true;if(nb===c||nb.t==='station'||nb.t==='depot')return false;
+  const ex=exitFor(nb,opp(d));if(ex===null||ex<0||ex>3)return false;x=nb.x;y=nb.y;d=ex}
+ return false}
 function addConn(c,d){
  const i=c.conns.indexOf(d);
  if(i>=0){c.conns.splice(i,1);c.conns.push(d);return false}
  c.conns.push(d);
- if(c.conns.length>2){const old=c.conns.shift(),nb=cellAt(c.x+DX[old],c.y+DY[old]);if(drawable(nb)){const j=nb.conns.indexOf(opp(old));if(j>=0)nb.conns.splice(j,1)}}
+ if(c.conns.length>2){let q=c.conns.findIndex((e,ix)=>ix<c.conns.length-1&&toScenery(c,e));if(q<0)q=0;
+  const old=c.conns.splice(q,1)[0],nb=cellAt(c.x+DX[old],c.y+DY[old]);if(drawable(nb)){const j=nb.conns.indexOf(opp(old));if(j>=0)nb.conns.splice(j,1)}}
  return true;
 }
 function clearCell(c){
@@ -1502,12 +1550,132 @@ function endDrag(e){
  if(e.pointerId!==dragId)return;
  const c=dragCell;
  if(!dragMoved&&c&&!tapCell(c)&&canDraw()){
-  if(drawable(c)&&c.conns.length&&!(mode==='run'&&busy(c))){clearCell(c);sfx.click()}
+  if(drawable(c)&&c.conns.length&&!((mode==='run'||mode==='spell')&&busy(c))){clearCell(c);sfx.click()}
   else if(c.t==='fixed'||c.t==='cross'||c.t==='ploop'){toast('That track is bolted down');sfx.nope()}
  }
  dragId=null;dragCell=null;dragLast=null;
 }
 on(cv,'pointerup',endDrag);on(cv,'pointercancel',endDrag);
+
+// ---------- the Witch's Spell stage ----------
+// Partway through a run the witch flies in and casts a spell on a piece of track ahead of a train, turning it into a
+// giant pumpkin. On the children's levels everything stops while you build a way round, then GO carries on. On a
+// grown-ups' level (spell:'go', every fifth one) the trains keep going, so she picks a square far enough ahead that there
+// is time to build the way round (spellLeadSq). If there's no open ground to go round, her spell makes a piece of
+// scenery jump onto the track instead, which leaves its old square free to build on. Her way round never misses out a
+// gem, so every star (and, for grown-ups, the level itself) can still be won.
+let SP=null;
+const SP_FLY=1.5,SP_CAST=1.0,SP_MOVE=.75,SP_AWAY=1.6;
+const spellFree=c=>!!c&&c.t==='empty'&&!c.conns.length&&!c.tun&&!c.signal&&!busy(c);
+const spellRedraw=c=>!!c&&c.t==='empty'&&!c.tun&&!c.signal&&!busy(c);
+const spellPlain=c=>!!c&&(c.t==='empty'||c.t==='fixed')&&c.conns.length===2&&!c.tun&&!c.signal&&!(c.gem&&!c.got);
+// where a train goes next, following the track as it is now
+function spellAhead(tr){const out=[],last=tr.segs[tr.segs.length-1];let x=last.x,y=last.y,ex=last.exit;
+ for(let k=0;k<LV.size*LV.size&&ex>=0&&ex<4;k++){x+=DX[ex];y+=DY[ex];const c=cellAt(x,y);if(!c)break;const en=opp(ex);out.push({c,en});
+  if(c.t==='station'||c.t==='ob'||c.t==='depot'||c.t==='portal')break;const e=exitFor(c,en);if(e===null||e===-1||e===4)break;ex=e}
+ return out}
+// a way round square j of the route ahead: leave the track at a square before it that can be redrawn (i), go over open
+// ground (and perhaps one piece of scenery, which can be the last square), and join the track again further on.
+// Gives the squares to build, in order.
+function spellDetour(A,i,j,allowOb,okK){
+ const a=A[i].c,X=A[j].c,dA=dirBetween(a,A[i+1].c),inA=A[i].en,N=LV.size,skip=new Set(A.slice(i,j+1).map(o=>o.c));
+ const goal=new Map();
+ for(let k=j+1;k<A.length-1;k++){const R=A[k].c;if(!spellRedraw(R))continue;const ex=dirBetween(R,A[k+1].c);
+  for(let d=0;d<4;d++){if(d===ex)continue;const q=cellAt(R.x+DX[d],R.y+DY[d]);if(q&&!skip.has(q)&&!goal.has(q))goal.set(q,k)}}
+ const ok=(c,ob)=>spellFree(c)||(allowOb&&!ob&&!!c&&c.t==='ob'&&c.ob!==9&&!busy(c));
+ const Q=[],seen=new Set(),key=(c,ob)=>c.y*N+c.x+(ob?N*N*(1+ob.y*N+ob.x):0);
+ for(let d=0;d<4;d++){if(d===inA||d===dA)continue;const c=cellAt(a.x+DX[d],a.y+DY[d]);if(!c||skip.has(c)||!ok(c,null))continue;const ob=c.t==='ob'?c:null;Q.push({c,ob,prev:null});seen.add(key(c,ob))}
+ for(let q=0;q<Q.length;q++){const n=Q[q];
+  if((n.c.t!=='ob'||n.ob===n.c)&&goal.has(n.c)&&(!okK||okK(goal.get(n.c)))){const path=[];for(let m=n;m;m=m.prev)path.unshift(m.c);const k=goal.get(n.c),R=A[k].c;
+   const fix=[{c:a,conns:[inA,dirBetween(a,path[0])]}];
+   path.forEach((c,i2)=>fix.push({c,conns:[dirBetween(c,i2?path[i2-1]:a),dirBetween(c,i2<path.length-1?path[i2+1]:R)]}));
+   fix.push({c:R,conns:[dirBetween(R,path[path.length-1]),dirBetween(R,A[k+1].c)]});
+   return {k,ob:n.ob,path,fix}}
+  for(let d=0;d<4;d++){const c=cellAt(n.c.x+DX[d],n.c.y+DY[d]);if(!c||skip.has(c)||!ok(c,n.ob))continue;const ob=n.ob||(c.t==='ob'?c:null),kk=key(c,ob);if(seen.has(kk))continue;seen.add(kk);Q.push({c,ob,prev:n})}
+ }
+ return null}
+// the square she picks. Children: a little way ahead of a train, not near the start, with the shortest way round.
+// Grown-ups: far enough ahead for there to be time to build the way round, but not much further than that, and if she
+// can, not a square that's close to the train as the crow flies.
+function spellPick(go){
+ let best=null,most=-1;const j0=1,v=SPEED*(LV.expert?1.35:1)*(LV.speed||1),near=spellLeadSq(v,1);
+ for(const tr of runs){if(tr.pirate||tr.state!=='run')continue;const A=spellAhead(tr);
+  const P=LV.paths[tr.i],n=Math.max(1,(P?P.length:LV.size*2)-1),base=tr.segs.length,off=base-tr.s;
+  const left=[0];A.forEach((o,q)=>left.push(left[q]+(o.c.gem&&!o.c.got?1:0)));   // gems still to get, before square q
+  const ok=i=>k=>left[k]===left[i+1];                                       // the squares a way round skips have none
+  if(go){let j1=-1;                     // off+i: how far the train is from square i
+   const H=[tr.segs[Math.min(base-1,Math.floor(tr.s))]].concat(A.slice(0,4).map(o=>o.c));   // where the train is, and is about to be
+   const looksNear=X=>H.some(q=>Math.hypot(q.x-X.x,q.y-X.y)<2.5);   // (along the track it's far, but it would look as if she'd struck right in front of it)
+   for(let j=1;j<A.length-1;j++){if(off+j-1<near)continue;if(j1<0)j1=j;if(j>j1+10)break;
+    const X=A[j].c;if(!spellPlain(X)||busy(X))continue;
+    for(let i=j-1;i>=0&&i>=j-4&&off+i>=near;i--){if(!spellRedraw(A[i].c))continue;let D=null;
+     for(const allowOb of [false,true]){D=spellDetour(A,i,j,allowOb,ok(i));if(D)break}
+     if(!D)continue;const slack=off+i-spellLeadSq(v,D.path.length);if(slack<0)continue;most=Math.max(most,slack);
+     const score=(D.ob?20:0)+D.path.length+(j-i-1)*1.5+(D.k-j)*.4+slack*.25+(looksNear(X)?8:0);if(!best||score<best.score)best={tr,X,j,D,score,near:looksNear(X)}}}
+   continue}
+  for(let j=j0;j<A.length-1&&j<=j0+7;j++){const pos=(base+j)/n;if(pos<.3)continue;if(pos>.9)break;   // she waits for a square at least a third of the way along
+   const X=A[j].c;if(!spellPlain(X)||busy(X))continue;
+   for(let i=j-1;i>=0;i--){if(!spellRedraw(A[i].c))continue;let D=null;
+    for(const allowOb of [false,true]){D=spellDetour(A,i,j,allowOb,ok(i));if(D)break}
+    if(!D)continue;const score=(D.ob?20:0)+D.path.length+(j-i-1)*1.5+(j-j0)*.7+(D.k-j)*.4;if(!best||score<best.score)best={tr,X,j,D,score}}}}
+ if(best)best.most=most;   // grown-ups: the most time to spare (in squares) of all the squares she could pick now
+ return best}
+function spellSay(go,ob){const what=ob!==null&&ob!==undefined?`The witch's spell moved ${SK.obn[ob]} onto the track.`:'The witch turned the track into a pumpkin!';
+ return go?`Quick! ${what} Build a way round!`:`Oh no! ${what} Build a way round, then press GO!`}
+const spellKeep=c=>({t:c.t,conns:c.conns.slice(),ob:c.ob,deco:c.deco});
+const spellSfx={
+ whoosh(){tone(260,.5,'sine',.06,0,620);tone(390,.4,'sine',.04,.08,820)},
+ cast(){[880,1047,1319,1568,2093].forEach((f,i)=>tone(f,.16,'triangle',.06,i*.09))},
+ poof(){tone(220,.28,'sine',.12,0,110);tone(660,.12,'triangle',.05,.05)}};
+// set going a little way into a run: children's, once a train has gone about a third of the way; grown-ups', once a
+// train has gone a quarter of the way (and her square isn't close to the train as the crow flies), or sooner if waiting
+// any longer would leave no time to build a way round
+function spellTick(dt){
+ if(!LV||!LV.spell||mode!=='run'||SP)return;
+ LV.spellWait=(LV.spellWait||0)-dt;if(LV.spellWait>0)return;
+ const go=LV.spell==='go',P=spellPick(go);
+ if(!P){LV.spellWait=.2;return}   // nowhere good yet: look again in a moment
+ const PP=LV.paths[P.tr.i],frac=P.tr.s/Math.max(1,(PP?PP.length:LV.size*2)-1);
+ if(go?(frac<.25||P.near)&&P.most>1.5:frac<.35&&P.j>2){LV.spellWait=.2;return}   // not yet (in .2s a grown-ups' train goes about half a square)
+ const W2=LV.size*cs,X=P.X,cx=(X.x+.5)*cs,cy=(X.y+.5)*cs,dir=cx<W2/2?1:-1;
+ const hx=Math.min(W2-cs*.9,Math.max(cs*.9,cx-dir*cs*.5)),hy=Math.min(W2-cs*.5,Math.max(cs*.95,cy-cs*1.0));
+ SP={phase:'fly',t:0,go,X,ob:P.D.ob,fix:P.D.fix,dir,hx,hy,sx:dir>0?-cs*1.4:W2+cs*1.4,sy:Math.max(cs*.6,hy-cs*.8),changed:false,undo:[]};
+ if(!go){mode='spell';setGo()}
+ spellSfx.whoosh();
+}
+// the spell lands: the square turns into a giant pumpkin, or into the piece of scenery that flew over (m)
+function spellLand(m){
+ const X=SP.X;SP.undo.push({c:X,s:spellKeep(X)});X.t='ob';X.conns=[];
+ if(m){X.ob=m.ob;X.deco=m.deco}else{X.ob=9;X.deco=X.deco||.4}
+ SP.changed=true;spellSfx.poof();burst((X.x+.5)*cs,(X.y+.5)*cs,['#e1bee7','#fff59d','#b2ff59','#fff'],18);
+ toast(spellSay(SP.go,m?m.ob:null));clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),6500);
+ setGo();
+}
+function spellUndo(){if(!SP)return;for(let i=SP.undo.length-1;i>=0;i--){const u=SP.undo[i];Object.assign(u.c,u.s);if(u.s.ob===undefined)delete u.c.ob}SP=null}
+// Help, after the spell: build the way round one piece at a time
+function spellHint(){
+ if(!SP||!SP.changed)return false;
+ for(const f of SP.fix){const c=f.c;if(c.t!=='empty'||busy(c))continue;if(sameSet(c.conns,f.conns))continue;
+  for(const d of c.conns.slice()){if(f.conns.includes(d))continue;const nb=cellAt(c.x+DX[d],c.y+DY[d]);if(drawable(nb)&&!busy(nb)){const q=nb.conns.indexOf(opp(d));if(q>=0)nb.conns.splice(q,1)}}
+  c.conns=f.conns.slice();hintFx={c,t:1.6};sfx.gem();LV.hints=(LV.hints||0)+1;return true}
+ return false}
+function drawSpell(dt){
+ if(!SP||SP.phase==='done')return;
+ SP.t+=dt;const X=SP.X,cx=(X.x+.5)*cs,cy=(X.y+.5)*cs,ease=k=>1-Math.pow(1-k,3);let wx,wy;
+ if(SP.phase==='fly'){const k=Math.min(1,SP.t/(SP.go?.6:SP_FLY)),e=ease(k);wx=SP.sx+(SP.hx-SP.sx)*e;wy=SP.sy+(SP.hy-SP.sy)*e-Math.sin(k*Math.PI)*cs*.3;
+  if(k>=1){SP.phase='cast';SP.t=0;spellSfx.cast()}}
+ else if(SP.phase==='cast'){const k=Math.min(1,SP.t/(SP.go?.45:SP_CAST));wx=SP.hx;wy=SP.hy;spellSwirl(ctx,cx,cy,cs*.6,k);
+  if(SP.ob)spellSwirl(ctx,(SP.ob.x+.5)*cs,(SP.ob.y+.5)*cs,cs*.45,k);
+  if(k>=1){SP.t=0;
+   if(SP.ob){const O=SP.ob;SP.mover={ob:O.ob,deco:O.deco,x0:O.x,y0:O.y};SP.undo.push({c:O,s:spellKeep(O)});O.t='empty';O.conns=[];delete O.ob;SP.phase='move'}   // the scenery lifts off its square
+   else{spellLand(null);SP.phase='away'}}}
+ else if(SP.phase==='move'){const k=Math.min(1,SP.t/SP_MOVE),e=ease(k),m=SP.mover;wx=SP.hx;wy=SP.hy;
+  const fx=m.x0+(X.x-m.x0)*e,fy=m.y0+(X.y-m.y0)*e-Math.sin(k*Math.PI)*.6;
+  drawObstacle({x:fx,y:fy,ob:m.ob,deco:m.deco,t:'ob'});spellSwirl(ctx,(fx+.5)*cs,(fy+.5)*cs,cs*.4,.5+k*.5);
+  if(k>=1){spellLand(m);SP.phase='away';SP.t=0}}
+ else if(SP.phase==='away'){const k=Math.min(1,SP.t/SP_AWAY),e=k*k;wx=SP.hx+SP.dir*e*(LV.size*cs+cs*2);wy=SP.hy-e*cs*1.6;if(k>=1)SP.phase='done'}
+ if(SP.phase!=='done'&&wx!==undefined)witchSprite(ctx,wx,wy,cs*1.15,tNow,SP.dir,false);
+}
 
 /* ---------- running trains ---------- */
 const SPEED=TRAIN_V,CAR=.62;
@@ -1524,6 +1692,7 @@ function makeRuns(state){
 function startRun(auto){
  const C=LV.clock;if(C&&!auto&&C.kind!=='roll'&&C.left>0){C.beat=true;C.used=C.limit-C.left}
  mode='run';nagged=false;
+ spellUndo();LV.spellWait=0;
  LV.cells.forEach(c=>c.got=false);chgReset();
  runs=makeRuns('run');
  SK.start();setGo();
@@ -1532,7 +1701,7 @@ function startRun(auto){
 function snapPieces(){return LV.cells.map(c=>({conns:c.conns.slice(),rot:c.rot,sel:c.sel}))}
 function putPieces(S){LV.cells.forEach((c,i)=>{const s=S[i];if(!s)return;c.conns=s.conns.slice();if(s.rot!==undefined)c.rot=s.rot;if(s.sel!==undefined)c.sel=s.sel;c.anim=0});hintFx=null}
 function resetRun(){
- mode='edit';runs=[];
+ mode='edit';runs=[];spellUndo();
  if(LV.rolling&&LV.start)putPieces(LV.start);   // a rolling start begins again from the start: the pieces go back too
  if(LV.clock){LV.clock.left=LV.clock.limit;LV.clock.beat=false;LV.clock.used=null}
  LV.cells.forEach(c=>{c.got=false;if(c.signal)c.signal.red=true});chgReset();
@@ -1562,7 +1731,7 @@ function advance(tr){
   if(tr.pirate||o.pirate){const v=tr.pirate?o:tr;return crash(tr,`Arrr! The pirate train bumped into ${LV.trains[v.i].friend.title}!`)}
   return crash(tr,'Bump! Two trains crashed!');
  }
- if(c.t==='ob'){hold();return crash(tr,`${nm} bumped into ${SK.obn[c.ob]}!`)}
+ if(c.t==='ob'){hold();return crash(tr,`${nm} bumped into ${c.ob===9?'the giant pumpkin':SK.obn[c.ob]}!`)}
  if(c.t==='depot'){hold();return crash(tr,`${nm} bumped into a shed!`)}
  if(c.t==='portal'&&entry!==c.open){hold();return crash(tr,`${nm} bumped into the back of a portal! Trains can only go in the open side.`)}
  if(c.t==='station'){
@@ -1580,7 +1749,7 @@ function advance(tr){
  tr.segs.push({x:nx,y:ny,entry,exit:ex});
  if(!tr.pirate)grab(c);
 }
-function grab(c){if(c.gem&&!c.got){c.got=true;sfx.gem();burst((c.x+.5)*cs,(c.y+.5)*cs,SK.eggs?['#f48fb1','#fff59d','#81d4fa']:['#6ad1ff','#fff','#b388ff'],14)}}
+function grab(c){if(c.gem&&!c.got){c.got=true;sfx.gem();burst((c.x+.5)*cs,(c.y+.5)*cs,SK.eggs?['#f48fb1','#fff59d','#81d4fa']:SK.sweets?['#e53935','#fdd835','#8e24aa','#43a047']:['#6ad1ff','#fff','#b388ff'],14)}}
 function crash(tr,msg){
  if(mode!=='run')return;
  mode='crashed';tr.state='crashed';tr.shake=1;runs.forEach(o=>{if(o.state==='run')o.state='stopped'});
@@ -1591,6 +1760,7 @@ function crash(tr,msg){
 }
 const inTunnel=p=>{const c=cellAt(Math.floor(p.x/cs),Math.floor(p.y/cs));return !!(c&&c.tun)};   // no puffs of smoke under a hill
 function updateRuns(dt){
+ spellTick(dt);if(mode!=='run')return;
  for(const tr of runs){
   tr.shake=Math.max(0,tr.shake-dt*1.5);
   if(tr.state!=='run')continue;
@@ -1787,6 +1957,7 @@ function fixCell(c){
  else if(c.t==='switch')c.sel=c.solSel;
 }
 function hint(){
+ if(mode==='spell'||(mode==='run'&&SP&&SP.changed&&SP.go)){spellHint();return}
  if(LV.rolling&&mode==='run'){
   const gone=new Set();for(const o of runs)for(const g of o.segs)gone.add(g.y*LV.size+g.x);
   for(const P of LV.paths)for(let j=1;j<P.length-1;j++){const c=cellAt(P[j].x,P[j].y);
@@ -2351,7 +2522,7 @@ function stationRail(c){
  circ(X,Y,cs*.42*pulse,isWhite(f)?'#9e9e9e':f.c);circ(X,Y,cs*.32*pulse,f.l);
  if(!arrived)drawLab(c.lab,X,Y,cs*.34,f.d);
 }
-function drawGem(c){if(SK.eggs)return drawEgg(c);gemShape(c)}
+function drawGem(c){if(SK.eggs)return drawEgg(c);if(SK.sweets)return drawSweetGem(c);gemShape(c)}
 function gemShape(c){
  if(c.got)return;
  const X=(c.x+.5)*cs,Y=(c.y+.5)*cs+Math.sin(tNow*3+c.x+c.y)*cs*.03,s=cs*.17;
@@ -2460,7 +2631,7 @@ function vehicleRail(tr){
 function drawTag(tr){
  const f=tr.pirate?(SK.baddie||PIRATE):LV.trains[tr.i].friend,ep=trainPos(tr,tr.s);
  const big=!!f.learn,fs=Math.max(12,Math.round(cs*(big?0.3:.2))),txt=f.badge||f.name;ctx.font=`700 ${fs}px ${FONT}`;
- const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?0.46:.42);
+ const w=Math.max(ctx.measureText(txt).width+fs*.9,big?fs*1.5:0),ty=ep.y-cs*(big?0.46:.42)-(tr.pirate&&SK.tagLift?cs*SK.tagLift:0);   // (above the ghosts)
  ctx.fillStyle=tr.pirate?'#111':'rgba(255,255,255,.96)';rr(ep.x-w/2,ty-fs*.72,w,fs*1.44,fs*.72);ctx.fill();
  if(big){ctx.strokeStyle=f.c;ctx.lineWidth=Math.max(2,cs*.03);ctx.stroke()}
  ctx.fillStyle=tr.pirate?'#fff':f.d;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,ep.x,ty+1);
@@ -2564,18 +2735,18 @@ function render(dt){
   ctx.fillStyle='#ffd23f';ctx.strokeStyle='#5a3d00';ctx.lineWidth=cs*.03;
   ctx.beginPath();ctx.moveTo(X,by+cs*.2);ctx.lineTo(X-cs*.14,by);ctx.lineTo(X-cs*.06,by);ctx.lineTo(X-cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by-cs*.14);ctx.lineTo(X+cs*.06,by);ctx.lineTo(X+cs*.14,by);ctx.closePath();ctx.fill();ctx.stroke();
  }
- if(dragLast&&mode==='edit'){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
+ if(dragLast&&(mode==='edit'||mode==='spell')){ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(dragLast.x*cs,dragLast.y*cs,cs,cs)}
  if(LV.editing)mkOverlay();
  RS.forEach(drawTrain);if(SK.wires)SK.wires();drawTunnels(RS);drawPortals();RS.forEach(drawTag);
- drawParticles(dt);
- if(SK.snow)drawSnow(dt);if(SK.petals)drawPetals(dt);
+ drawParticles(dt);drawSpell(dt);
+ if(SK.snow)drawSnow(dt);if(SK.petals)drawPetals(dt);if(SK.leaves)drawLeaves(dt);
  FLOW=null;
 }
 let last=performance.now();
 function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;tNow=t/1000;if(mode==='run')updateRuns(dt);else runs.forEach(r=>r.shake=Math.max(0,r.shake-dt*1.5));tickClock(dt);render(dt);drawClock();drawTitle();requestAnimationFrame(loop)}
 
 /* ---------- skins: the same game drawn as trains, trams, ... ---------- */
-function drawObstacle(c){SK.obstacle(c)}
+function drawObstacle(c){if(c.ob===9)return scene(c,giantPumpkin);SK.obstacle(c)}
 function drawDepot(c){SK.depot(c)}
 function drawStation(c){SK.station(c)}
 function drawTrain(tr){SK.vehicle(tr)}
@@ -2730,7 +2901,7 @@ function titleTram(c,w,h){
    const ly=bot-12;
    if(s>0){c.fillStyle='rgba(255,236,150,.45)';c.beginPath();c.arc(ex-2.5,ly,5,0,7);c.fill();c.fillStyle='#fffbe6';c.beginPath();c.arc(ex-2.5,ly,2.6,0,7);c.fill()}
    else{c.fillStyle='#ff3b30';c.beginPath();c.arc(ex+2.5,ly,2.4,0,7);c.fill()}};
-  if(front)cab(1);if(rear)cab(-1);if(front&&f.bunny)titleEars(c,R-12,top);
+  if(front)cab(1);if(rear)cab(-1);if(front&&f.bunny)titleEars(c,R-12,top);if(front&&f.jack)titleJack(c,R-12,top);
   // the joint to the next section: a concertina of rubber
   if(!rear){const jx=L-6;c.fillStyle='#3a3d42';c.fillRect(jx,top+5,6,bot-top-9);c.strokeStyle='#5b6067';c.lineWidth=1;for(let k=1;k<3;k++){c.beginPath();c.moveTo(jx+k*2,top+6);c.lineTo(jx+k*2,bot-5);c.stroke()}}
   // on the roof: a cooling pod, or a pantograph
@@ -2797,7 +2968,7 @@ function boatBody(p,f,kind,shake,tilt,pirate){
   ctx.fillStyle='#111';ctx.beginPath();ctx.moveTo(-L*.9,0);ctx.lineTo(-L*1.25,-Wd*.6);ctx.lineTo(-L*1.25,Wd*.1);ctx.closePath();ctx.fill();circ(-L*1.12,-Wd*.2,cs*.022,'#fff');
   ctx.restore();return;
  }
- ctx.fillStyle=pirate?'#3e2723':f.d;hullPath(L,Wd,kind==='front'?1.05:.85);ctx.fill();ctx.strokeStyle=edge||'#1c1c1c';ctx.lineWidth=cs*.025;ctx.stroke();
+ ctx.fillStyle=pirate&&!SK.paleBaddie?'#3e2723':f.d;hullPath(L,Wd,kind==='front'?1.05:.85);ctx.fill();ctx.strokeStyle=edge||'#1c1c1c';ctx.lineWidth=cs*.025;ctx.stroke();
  if(kind==='front'){                                       // narrowboat: long painted cabin
   ctx.fillStyle=f.c;rr(-L*.82,-Wd*.72,L*1.25,Wd*1.44,Wd*.3);ctx.fill();
   ctx.fillStyle=f.l;rr(-L*.7,-Wd*.22,L*1.0,Wd*.44,Wd*.2);ctx.fill();
@@ -2902,7 +3073,7 @@ function titleBoat(c,w,h){
   c.fillStyle=white?'#f5f5f5':f.c;tbox(c,cl,ct,cr-cl,19,3);c.fill();if(white){c.strokeStyle='#9e9e9e';c.lineWidth=1.2;c.stroke()}
   c.strokeStyle=white?'#bdbdbd':f.d;c.lineWidth=1.3;tbox(c,cl+2.5,ct+3,cr-cl-5,13,2);c.stroke();
   c.fillStyle=white?'#cfd6de':f.d;tbox(c,cl-2,ct-3.5,cr-cl+4,4.5,2);c.fill();                   // the roof
-  if(f.bunny)titleEars(c,cl+12,ct-3.5);
+  if(f.bunny)titleEars(c,cl+12,ct-3.5);if(f.jack)titleJack(c,cl+12,ct-3.5);
   c.fillStyle=white?'#bdbdbd':f.d;tbox(c,cl+4,ct+4,8,13,1.5);c.fill();                          // the door
   c.fillStyle='#e53935';c.beginPath();c.arc(cl+8,ct+9,2.2,0,7);c.fill();c.fillStyle='#ffeb3b';c.beginPath();c.arc(cl+8,ct+9,.9,0,7);c.fill();
   for(let k=0;k<3;k++){const wx=cl+18+k*9.5;
@@ -2935,14 +3106,15 @@ const scroogeWords=w=>[[`Arrr! The pirate ${w}`,`Bah humbug! Scrooge's ${w}`],[`
  [`Pirate ${w}s!`,`Scrooge's ${w}s!`],[`Pirate ${w[0].toUpperCase()+w.slice(1)}s`,`Scrooge ${w[0].toUpperCase()+w.slice(1)}s`],['Watch out for pirates!','Watch out for Scrooge!']];
 const SANTA={name:'Santa',title:"Santa's train",badge:'Santa',say:'Santa',c:'#d32f2f',d:'#7f0000',l:'#ffebee',santa:1};
 function applySanta(){
- const who=SK.santa?SANTA:SK.bunny?BUNNY:null;   // Santa at Christmas, the Easter Bunny at Easter
+ let who=SK.santa?SANTA:SK.bunny?BUNNY:SK.jack?JACK:null;   // Santa at Christmas, the Easter Bunny at Easter, Jack at Halloween
+ if(who===JACK&&LV&&LV.trains.some(t=>/^jack$/i.test(t.friend.name)))who=Object.assign({},JACK,{name:'Pumpkin Jack',badge:'Pumpkin Jack',title:"Pumpkin Jack's train"});
  if(!who||!LV||LV.kind!=='puzzle'||!LV.trains.length)return;
  const n=LV.trains.length;LV.trains[n===1?0:n-1].friend=Object.assign({},who);
  const T=LV.trains.map(t=>t.friend);
  T.forEach(t=>{let k=1;while(k<3&&T.some(o=>o!==t&&o.name.slice(0,k).toUpperCase()===t.name.slice(0,k).toUpperCase()))k++;t.st={t:t.name[0].toUpperCase()+t.name.slice(1,k).toLowerCase()}});
  for(const c of LV.cells)if(c.t==='station'&&c.train>=0){c.lab=T[c.train].st;c.say=T[c.train].say}
 }
-function titleList(){const l=(roster().length?roster():DEFAULT_NAMES).slice(0,13).map((n,i)=>Object.assign({name:n},PALETTE[i%PALETTE.length]));const lead=SK.santa?SANTA:SK.bunny?BUNNY:null;if(lead){l.unshift(Object.assign({},lead));l.length=Math.min(l.length,13)}return l}
+function titleList(){const l=(roster().length?roster():DEFAULT_NAMES).slice(0,13).map((n,i)=>Object.assign({name:n},PALETTE[i%PALETTE.length]));const lead=SK.santa?SANTA:SK.bunny?BUNNY:SK.jack?JACK:null;if(lead){l.unshift(Object.assign({},lead));l.length=Math.min(l.length,13)}return l}
 let flakes=[],tflakes=[];
 function snowField(arr,W,H,n,size){if(arr.length!==n||arr.W!==W){arr.length=0;for(let i=0;i<n;i++)arr.push({x:Math.random()*W,y:Math.random()*H,r:(.4+Math.random())*size,v:(.5+Math.random()*.7)*size*8,ph:Math.random()*6});arr.W=W}return arr}
 function moveFlakes(arr,W,H,dt,g){g.fillStyle='rgba(255,255,255,.9)';for(const f of arr){f.y+=f.v*dt;f.x+=Math.sin(tNow*1.3+f.ph)*f.v*.25*dt;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}if(f.x<0)f.x+=W;if(f.x>W)f.x-=W;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill()}}
@@ -3165,7 +3337,7 @@ function titleRoad(c,w,h){
    c.fillStyle='rgba(255,236,150,.45)';c.beginPath();c.arc(x+33,y-18,5,0,7);c.fill();c.fillStyle='#fffbe6';c.beginPath();c.arc(x+33,y-18,2.4,0,7);c.fill();
    c.fillStyle='#ff3b30';tbox(c,x-35,y-20,3,4,1);c.fill();
    for(const dx of [-20,20])hubWheel(c,x+dx,yb-8,8,a,'#cfd8dc');
-   puffs.push({x:x-38,y:y-10,dark:false});if(f.bunny)titleEars(c,x-2,y-35);names.push([f,x,y-39]);
+   puffs.push({x:x-38,y:y-10,dark:false});if(f.bunny)titleEars(c,x-2,y-35);if(f.jack)titleJack(c,x-2,y-35);names.push([f,x,y-39]);
   }else if(kind==='bus'){const y=yb+bob*.6,a=run/9,top=y-63;
    c.fillStyle=body;c.beginPath();c.moveTo(x-42,top+6);c.quadraticCurveTo(x-42,top,x-36,top);c.lineTo(x+34,top);c.quadraticCurveTo(x+42,top,x+42,top+8);c.lineTo(x+42,y-10);c.lineTo(x-42,y-10);c.closePath();c.fill();out();
    c.fillStyle=dark;c.fillRect(x-42,y-13,84,4);
@@ -3182,7 +3354,7 @@ function titleRoad(c,w,h){
    c.fillStyle='rgba(255,236,150,.45)';c.beginPath();c.arc(x+40.5,y-14,4.6,0,7);c.fill();c.fillStyle='#fffbe6';c.beginPath();c.arc(x+40.5,y-14,2.2,0,7);c.fill();
    c.fillStyle='#ff3b30';tbox(c,x-43,y-18,2.6,5,1);c.fill();
    for(const dx of [-25,25])hubWheel(c,x+dx,yb-9,9,a,'#b0bec5');
-   if(f.bunny)titleEars(c,x-8,top);names.push([f,x,top-5]);
+   if(f.bunny)titleEars(c,x-8,top);if(f.jack)titleJack(c,x-8,top);names.push([f,x,top-5]);
   }else{ // tractor
    const y=yb+bob*1.6,aB=run/15,aS=run/8;
    c.fillStyle=body;c.beginPath();c.moveTo(x-4,y-27);c.lineTo(x+28,y-27);c.quadraticCurveTo(x+34,y-27,x+34,y-21);c.lineTo(x+34,y-14);c.lineTo(x-4,y-14);c.closePath();c.fill();out();   // the bonnet
@@ -3199,7 +3371,7 @@ function titleRoad(c,w,h){
    lugWheel(c,x-14,yb-15,15,aB,'#ffca28');
    c.strokeStyle=body;c.lineWidth=4;c.beginPath();c.arc(x-14,yb-15,17.5,Math.PI*1.05,Math.PI*1.95);c.stroke();   // mudguard
    c.fillStyle='#424242';c.fillRect(x-34,yb-14,5,4);                                                          // tow hitch
-   if(f.bunny)titleEars(c,x-25,y-54);names.push([f,x-4,y-63]);
+   if(f.bunny)titleEars(c,x-25,y-54);if(f.jack)titleJack(c,x-25,y-54);names.push([f,x-4,y-63]);
   }
  });
  // exhaust: small puffs left behind, fading; darker from the tractor
@@ -3593,6 +3765,311 @@ function titleEars(c,x,y){const sw=Math.sin(tNow*3)*.08;
   c.fillStyle='#fafafa';c.beginPath();c.ellipse(0,-11,4.2,12,0,0,7);c.fill();c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=.8;c.stroke();
   c.fillStyle='#f8bbd0';c.beginPath();c.ellipse(0,-11,2.2,8.5,0,0,7);c.fill();c.restore()}}
 
+// ---------- Halloween ----------
+// Jack the jack-o'-lantern drives one of the trains, a ghost train takes the place of the pirates, boiled sweets take
+// the place of the gems, the trees turn orange and gold, and at dusk on the home screen a witch flies across the moon.
+const JACK={name:'Jack',title:"Jack's train",badge:'Jack',say:'Jack the pumpkin',c:'#34303c',d:'#17141c',l:'#ffb74d',jack:1};   // black and orange, so his head shows up and no friend has the same colours
+const GHOST={name:'Ghost',badge:'Ghost',c:'#d8f7e6',d:'#8ccfae',l:'#ffffff',pirate:true};   // a pale, glowing green
+const ghostWords=w=>{const U=w[0].toUpperCase()+w.slice(1);return [[`Arrr! The pirate ${w}`,`Boo! The ghost ${w}`],[`The pirate ${w} never stops`,`The ghost ${w} never stops`],
+ ['The pirate track','The ghost track'],[`The pirate ${w}`,`The ghost ${w}`],[`Pirate ${w}s!`,`Ghost ${w}s!`],[`Pirate ${U}s`,`Ghost ${U}s`],[`<b>Pirate ${w}</b>`,`<b>Ghost ${w}</b>`],
+ ['Draw a loop of pirate track. Tap it to choose where the pirates start.','Draw a loop of track for the ghost. Tap it to choose where the ghost starts.'],['Watch out for pirates!',`Watch out for the ghost ${w}!`]]};
+const ghostRoadWords=[['Arrr! The pirate car','Boo! The ghost truck'],['The pirate car never stops','The ghost truck never stops'],['The pirate track','The ghost track'],['The pirate car','The ghost truck'],
+ ['Pirate cars!','Ghost trucks!'],['Pirate Cars','Ghost Trucks'],['<b>Pirate car</b>','<b>Ghost truck</b>'],
+ ['Draw a loop of pirate track. Tap it to choose where the pirates start.','Draw a loop of track for the ghost. Tap it to choose where the ghost starts.'],['Watch out for pirates!','Watch out for the ghost truck!']];
+const sweetWords=[[' gems were missed',' sweets were missed'],[' gem was missed',' sweet was missed'],['Every gem','Every sweet'],['every gem','every sweet'],
+ ['all the gems','all the sweets'],['put gems','put sweets'],['<b>Gems</b>','<b>Sweets</b>'],['Gems go on','Sweets go on']];
+// Halloween styles come by themselves through October, and on the day after Halloween (by the device's date)
+const inHalloween=now=>{now=now||new Date();return now.getMonth()===9||(now.getMonth()===10&&now.getDate()===1)};
+const HALLOWEEN_SKINS=['hrail','htram','hboat','hroad'];
+function owlHoot(){tone(415,.3,'sine',.11,0,370);tone(392,.55,'sine',.11,.42,330)}
+const LEAFC=['#e8702a','#f6c445','#c84d22','#d9952b','#a33b1c','#f19a3e'];
+// a fallen leaf: a pointed oval with a stalk and a vein, in the current units
+function leafShape(g,x,y,s,ang,col){g.save();g.translate(x,y);g.rotate(ang);g.fillStyle=col;g.beginPath();g.moveTo(-s,0);g.quadraticCurveTo(-s*.1,-s*.62,s,0);g.quadraticCurveTo(-s*.1,s*.62,-s,0);g.fill();
+ g.strokeStyle='rgba(90,40,10,.45)';g.lineWidth=s*.12;g.beginPath();g.moveTo(-s*1.3,0);g.lineTo(s*.8,0);g.stroke();g.restore()}
+// the grass in autumn: fallen leaves, and now and then a conker or an acorn
+function autumnDeco(c){if(c.t!=='empty'||c.conns.length||c.deco<.3)return;const X=c.x*cs,Y=c.y*cs,k=Math.floor(c.deco*997);
+ for(const [a,b,i] of [[.22,.28,0],[.72,.62,1],[.4,.8,2],[.8,.24,3]]){if(i===3&&c.deco<.6)continue;leafShape(ctx,X+a*cs,Y+b*cs,cs*.06,(k+i*2.1)%6.3,LEAFC[(k+i)%6])}
+ if(c.deco>.86){const x=X+cs*.6,y=Y+cs*.42;circ(x,y,cs*.045,'#7b3f1d');circ(x-cs*.012,y-cs*.014,cs*.016,'rgba(255,255,255,.35)');ctx.fillStyle='#d7b98e';ctx.beginPath();ctx.arc(x,y,cs*.045,-2.3,-.8);ctx.fill()}   // a conker
+ else if(c.deco>.78){const x=X+cs*.58,y=Y+cs*.45;ell(x,y+cs*.012,cs*.024,cs*.03,'#a1782f');ctx.fillStyle='#6d4c2f';ctx.beginPath();ctx.ellipse(x,y-cs*.012,cs*.03,cs*.018,0,Math.PI,0);ctx.fill();seg2(x,y-cs*.03,x+cs*.006,y-cs*.045,'#5d4037',cs*.008)}}   // an acorn
+function autumnCobbles(c){cobbles(c);autumnDeco(c)}
+// a pumpkin, front on, r wide (half); carved ones have a face lit from inside
+function pumpkin(x,y,r,carved,ph){
+ ctx.save();ctx.translate(x,y);
+ ell(0,r*.9,r*.95,r*.2,'rgba(0,0,0,.16)');
+ for(const [dx,rx,ry,col] of [[-.5,.56,.8,'#e06200'],[.5,.56,.8,'#e06200'],[-.24,.5,.86,'#f07a00'],[.24,.5,.86,'#f07a00'],[0,.42,.88,'#fb8c00']]){
+  ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(dx*r,0,rx*r,ry*r,0,0,7);ctx.fill();ctx.strokeStyle='rgba(150,60,0,.5)';ctx.lineWidth=r*.05;ctx.stroke()}
+ ctx.fillStyle='rgba(255,210,140,.5)';ctx.beginPath();ctx.ellipse(-r*.16,-r*.42,r*.13,r*.26,-.25,0,7);ctx.fill();   // shine
+ ctx.fillStyle='#6b7a2a';ctx.beginPath();ctx.moveTo(-r*.09,-r*.8);ctx.quadraticCurveTo(-r*.08,-r*1.05,r*.06,-r*1.16);ctx.lineTo(r*.16,-r*1.08);ctx.quadraticCurveTo(r*.05,-r*1.0,r*.09,-r*.8);ctx.closePath();ctx.fill();   // stalk
+ ctx.strokeStyle='#7cb342';ctx.lineWidth=r*.06;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(r*.05,-r*.86);ctx.bezierCurveTo(r*.35,-r*.95,r*.42,-r*1.2,r*.25,-r*1.22);ctx.stroke();ctx.lineCap='butt';
+ if(carved){const fl=.82+.18*Math.sin(tNow*9+(ph||0))*Math.sin(tNow*5.3+(ph||0)*2);
+  ctx.fillStyle=`rgba(255,${Math.round(190+40*fl)},${Math.round(60*fl)},1)`;
+  for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(s*r*.12,-r*.08);ctx.lineTo(s*r*.48,-r*.08);ctx.lineTo(s*r*.3,-r*.4);ctx.closePath();ctx.fill()}   // eyes
+  ctx.beginPath();ctx.moveTo(-r*.08,r*.1);ctx.lineTo(r*.08,r*.1);ctx.lineTo(0,-r*.04);ctx.closePath();ctx.fill();   // nose
+  ctx.beginPath();ctx.moveTo(-r*.58,r*.2);ctx.quadraticCurveTo(0,r*.82,r*.58,r*.2);ctx.lineTo(r*.36,r*.3);ctx.lineTo(r*.28,r*.22);ctx.lineTo(r*.12,r*.36);ctx.lineTo(0,r*.3);ctx.lineTo(-r*.12,r*.36);
+  ctx.lineTo(-r*.28,r*.22);ctx.lineTo(-r*.36,r*.3);ctx.closePath();ctx.fill();   // a toothy grin
+  ctx.globalAlpha=.25*fl;circ(0,r*.1,r*1.15,'#ffcc66');ctx.globalAlpha=1}
+ ctx.restore()}
+// twist-wrapped boiled sweets, stripy, in different colours: one to collect where a gem would be
+const SWEETC=[['#e53935','#fff5f5'],['#fb8c00','#fff3c4'],['#8e24aa','#f6e9fa'],['#43a047','#f1f8e9'],['#1e88e5','#e8f3ff'],['#d81b60','#fff0f6'],['#fdd835','#fffbe6']];
+function boiledSweet(g,x,y,s,k,ang,halo){
+ const [a,b]=SWEETC[((k%SWEETC.length)+SWEETC.length)%SWEETC.length];g.save();g.translate(x,y);g.rotate(ang||0);
+ const ends=()=>{for(const d of [-1,1]){g.beginPath();g.moveTo(d*s*.78,-s*.26);g.lineTo(d*s*1.08,-s*.1);g.lineTo(d*s*1.62,-s*.7);g.lineTo(d*s*1.5,-s*.26);g.lineTo(d*s*1.78,-s*.06);
+  g.lineTo(d*s*1.52,s*.2);g.lineTo(d*s*1.66,s*.66);g.lineTo(d*s*1.08,s*.1);g.lineTo(d*s*.78,s*.26);g.closePath();g.fill()}};
+ if(halo){g.fillStyle='#fff';g.save();g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=s*.3;ends();g.beginPath();g.ellipse(0,0,s,s*.8,0,0,7);g.stroke();g.fill();g.restore()}
+ g.fillStyle=a;g.globalAlpha=.55;ends();g.globalAlpha=1;   // the twisted ends: see-through, with a tint of the sweet
+ g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=s*.07;for(const d of [-1,1]){g.beginPath();g.moveTo(d*s*1.12,-s*.08);g.lineTo(d*s*1.5,-s*.48);g.moveTo(d*s*1.12,s*.08);g.lineTo(d*s*1.46,s*.44);g.stroke()}
+ g.fillStyle=b;g.beginPath();g.ellipse(0,0,s,s*.8,0,0,7);g.fill();
+ g.save();g.beginPath();g.ellipse(0,0,s,s*.8,0,0,7);g.clip();g.strokeStyle=a;g.lineWidth=s*.24;for(let i=-4;i<=4;i++){g.beginPath();g.moveTo(i*s*.42-s*.6,-s);g.lineTo(i*s*.42+s*.6,s);g.stroke()}g.restore();   // stripes
+ g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=s*.07;g.beginPath();g.ellipse(0,0,s,s*.8,0,0,7);g.stroke();
+ g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.ellipse(-s*.32,-s*.34,s*.26,s*.13,-.45,0,7);g.fill();   // shine
+ g.restore()}
+function drawSweetGem(c){
+ if(c.got)return;
+ const X=(c.x+.5)*cs,Y=(c.y+.5)*cs+Math.sin(tNow*3+c.x+c.y)*cs*.03;
+ boiledSweet(ctx,X,Y,cs*.13,c.x*3+c.y*5,-.35+((c.x+c.y)%3)*.3,true)}
+// sweets the ghost has pinched, on its wagons
+function sweetPile(k){boiledSweet(ctx,-cs*.07,-cs*.03,cs*.055,k,.4,false);boiledSweet(ctx,cs*.08,cs*.03,cs*.055,k+2,-.5,false);boiledSweet(ctx,cs*.0,cs*.055,cs*.05,k+4,.1,false)}
+// a pile of little pumpkins on a wagon, seen from above
+function pumpkinPile(k){for(const [dx,dy,r] of [[-.08,-.03,.075],[.07,.035,.065],[.06,-.06,.05]]){const x=cs*dx,y=cs*dy,R=cs*r;
+ circ(x,y,R,k%2?'#f57c00':'#fb8c00');ctx.strokeStyle='rgba(150,60,0,.55)';ctx.lineWidth=cs*.008;for(let i=0;i<5;i++){const a=i*1.256+k;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*R*.95,y+Math.sin(a)*R*.95);ctx.stroke()}
+ ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.stroke();circ(x,y,R*.22,'#6b7a2a')}}
+// trees in autumn: the maple, a golden oak, and a birch turning yellow, with leaves on the ground and one now and then falling
+function autumnTree(v){
+ const k=pickV(v,3);
+ if(k===0)tree(v,[5]);
+ else{const f=subV(v,3)<.5?1:-1,sw=Math.sin(tNow*1.3+v*40)*.012;ctx.scale(f,1);gshadow(0,.37,.3,.06);
+  const crown=fn=>{ctx.save();ctx.translate(0,.08);ctx.rotate(sw);ctx.translate(0,-.08);fn();ctx.restore()};
+  if(k===1){trunk(0,.37,-.02,.075,'#6b4426');seg2(0,.06,-.13,-.06,'#6b4426',.035);seg2(.01,.04,.14,-.07,'#6b4426',.03);
+   crown(()=>{leaves([[-.2,-.06,.15],[.2,-.05,.15],[0,-.18,.19],[-.13,-.3,.13],[.14,-.29,.13],[0,.01,.13],[-.27,-.18,.1],[.27,-.17,.1],[0,-.35,.1]],['#8a5a14','#d99a1e','#f5c542']);
+    circ(-.13,-.2,.05,'#e8702a');circ(.16,-.09,.045,'#c84d22');circ(.05,-.33,.04,'#e8702a');circ(-.24,-.05,.035,'#c84d22')});
+  }else{trunk(0,.37,-.1,.038,'#f1ede4',.02);
+   for(const q of [[.31,-.02,.015],[.23,.0,.02],[.14,-.025,.012],[.06,.005,.02],[-.03,-.02,.012]])seg2(q[1]-.02,q[0],q[1]+q[2]+.01,q[0]-.006,'#333',.013);
+   seg2(.012,-.02,.12,-.13,'#d8d1c3',.016);
+   crown(()=>{const cl=[];for(let i=0;i<14;i++){const a=i*2.4,r=.17*Math.sqrt((i+.5)/14);cl.push([Math.cos(a)*r*1.15+.02,-.19+Math.sin(a)*r*1.2,.072])}leaves(cl,['#9a7a12','#e3b72c','#f7dc6f'])});
+  }
+  for(const q of [[-.22,.355,'#e8702a'],[.16,.36,'#f6c445'],[.25,.345,'#c84d22'],[-.06,.375,'#d9952b']])ell(q[0],q[1],.03,.012,q[2],.3);
+ }
+ const t=(tNow*.18+v*3)%1;ctx.globalAlpha=Math.min(1,(1-t)*3,t*8);leafShape(ctx,-.12+Math.sin(t*6+v*9)*.09,-.08+t*.43,.032,t*9,LEAFC[Math.floor(v*60)%6]);ctx.globalAlpha=1;
+}
+// the pumpkin patch: big leaves, curly vines and pumpkins of all sizes, and sometimes one that's been carved
+function pumpkinPatch(v){
+ const k=pickV(v,2),f=subV(v,2)<.5?1:-1;ctx.scale(f,1);
+ ell(0,.25,.42,.13,'#6d4c2f');ell(0,.23,.36,.09,'#7d5a38');
+ ctx.strokeStyle='#5f8f2a';ctx.lineWidth=.016;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-.38,.24);ctx.bezierCurveTo(-.2,.1,-.05,.32,.1,.18);ctx.bezierCurveTo(.2,.1,.3,.25,.38,.16);ctx.stroke();
+ for(const [x,y,s,a] of [[-.3,.14,.09,-.4],[.02,.3,.08,.3],[.32,.08,.09,.6],[-.02,.02,.07,-.1]]){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#4f8a2a';ctx.beginPath();
+  for(let i=0;i<5;i++){const b=-Math.PI/2+(i-2)*.62;ctx.lineTo(Math.cos(b)*s,Math.sin(b)*s);ctx.lineTo(Math.cos(b+.31)*s*.55,Math.sin(b+.31)*s*.55)}ctx.lineTo(0,s*.4);ctx.closePath();ctx.fill();ctx.restore()}
+ pumpkin(.2,.17,.11,false);pumpkin(-.27,.24,.075,false);pumpkin(-.05,.1,.17,k===1,v*20);
+ ctx.strokeStyle='#7cb342';ctx.lineWidth=.01;ctx.beginPath();ctx.arc(.33,.27,.025,0,5);ctx.stroke();ctx.lineCap='butt';
+}
+// toadstools: red with white spots, and little brown mushrooms
+function toadstools(v){
+ const f=subV(v,1)<.5?1:-1;ctx.scale(f,1);gshadow(0,.33,.36,.07);
+ ell(0,.3,.34,.07,'#5e8f3a');
+ for(const q of [[-.3,.31,'#e8702a',.4],[.27,.32,'#f6c445',-.3]])leafShape(ctx,q[0],q[1],.05,q[3],q[1]?q[2]:q[2]);
+ const shroom=(x,y,h,r,red)=>{
+  ctx.fillStyle=red?'#fff8e7':'#efe3cc';ctx.beginPath();ctx.moveTo(x-r*.28,y);ctx.quadraticCurveTo(x-r*.2,y-h*.6,x-r*.22,y-h);ctx.lineTo(x+r*.22,y-h);ctx.quadraticCurveTo(x+r*.2,y-h*.6,x+r*.28,y);ctx.closePath();ctx.fill();
+  if(red){ctx.fillStyle='#f4ecd8';ctx.beginPath();ctx.ellipse(x,y-h*.62,r*.36,r*.1,0,0,7);ctx.fill()}   // the little skirt
+  ctx.fillStyle=red?'#d32f2f':'#a1785a';ctx.beginPath();ctx.moveTo(x-r,y-h+r*.05);ctx.quadraticCurveTo(x-r*.95,y-h-r*.85,x,y-h-r*.86);ctx.quadraticCurveTo(x+r*.95,y-h-r*.85,x+r,y-h+r*.05);ctx.quadraticCurveTo(x,y-h+r*.28,x-r,y-h+r*.05);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(x-r*.4,y-h-r*.42,r*.2,r*.12,-.5,0,7);ctx.fill();
+  if(red)for(const [dx,dy,s] of [[-.5,-.35,.13],[.05,-.62,.14],[.5,-.3,.12],[-.15,-.18,.1],[.32,-.62,.09],[-.38,-.68,.08]])circ(x+dx*r,y-h+dy*r,s*r,'#fff')};
+ shroom(.2,.3,.13,.09,false);shroom(.32,.33,.08,.06,false);shroom(-.06,.31,.22,.18,true);shroom(-.27,.33,.12,.1,true);
+}
+// a scarecrow in a patched shirt and a straw hat, with a crow on his arm
+function scarecrow(v){
+ const f=subV(v,1)<.5?1:-1,sw=Math.sin(tNow*1.2+v*20)*.025;ctx.scale(f,1);gshadow(0,.37,.2,.05);
+ ctx.save();ctx.translate(0,.36);ctx.rotate(sw);ctx.translate(0,-.36);
+ ctx.fillStyle='#7a5230';ctx.fillRect(-.022,-.2,.044,.57);ctx.fillRect(-.33,-.06,.66,.04);   // post and cross bar
+ ctx.strokeStyle='#e8c35a';ctx.lineWidth=.014;ctx.lineCap='round';
+ for(const s of [-1,1])for(let i=0;i<4;i++){ctx.beginPath();ctx.moveTo(s*.29,-.045);ctx.lineTo(s*(.35+i*.012),-.07+i*.025+Math.sin(tNow*3+i)*.004);ctx.stroke()}   // straw hands
+ for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-.08+i*.04,.12);ctx.lineTo(-.09+i*.045,.19+(i%2)*.02);ctx.stroke()}   // straw at the waist
+ ctx.fillStyle='#c0392b';ctx.beginPath();ctx.moveTo(-.29,-.075);ctx.lineTo(.29,-.075);ctx.lineTo(.29,-.02);ctx.lineTo(.12,-.01);ctx.lineTo(.11,.14);ctx.lineTo(-.11,.14);ctx.lineTo(-.12,-.01);ctx.lineTo(-.29,-.02);ctx.closePath();ctx.fill();   // the shirt
+ ctx.save();ctx.clip();ctx.strokeStyle='rgba(60,10,10,.35)';ctx.lineWidth=.012;for(let i=0;i<9;i++){const x=-.3+i*.07;ctx.beginPath();ctx.moveTo(x,-.09);ctx.lineTo(x,.15);ctx.stroke()}
+ for(let i=0;i<4;i++){const y=-.06+i*.055;ctx.beginPath();ctx.moveTo(-.3,y);ctx.lineTo(.3,y);ctx.stroke()}ctx.restore();
+ ctx.fillStyle='#3f6ea8';ctx.fillRect(-.05,.02,.07,.06);ctx.strokeStyle='#fff8e1';ctx.lineWidth=.006;ctx.setLineDash([.012,.01]);ctx.strokeRect(-.05,.02,.07,.06);ctx.setLineDash([]);   // a patch
+ ctx.fillStyle='#d7b98e';ctx.beginPath();ctx.ellipse(0,-.19,.1,.105,0,0,7);ctx.fill();ctx.strokeStyle='rgba(110,80,40,.5)';ctx.lineWidth=.008;ctx.stroke();   // the sack head
+ circ(-.035,-.2,.013,'#3e2723');circ(.035,-.2,.013,'#3e2723');
+ ctx.strokeStyle='#3e2723';ctx.lineWidth=.01;ctx.beginPath();ctx.arc(0,-.17,.05,.35,2.8);ctx.stroke();
+ for(let i=0;i<5;i++){const a=.5+i*.5,x=Math.cos(a)*.05,y=-.17+Math.sin(a)*.05;seg2(x,y-.012,x,y+.012,'#3e2723',.006)}   // stitched smile
+ ell(0,-.285,.17,.035,'#e0b84c');ctx.fillStyle='#d4a838';rr(-.085,-.385,.17,.1,.03);ctx.fill();ctx.fillStyle='#c62828';ctx.fillRect(-.085,-.31,.17,.025);   // straw hat
+ ctx.lineCap='butt';ctx.restore();
+ // the crow on the end of his arm, bobbing and looking about
+ const bob=Math.max(0,Math.sin(tNow*2.6+v*12))*.02,cx=-.27,cy=-.09-bob;
+ ell(cx,cy,.055,.04,'#263238');circ(cx+.04,cy-.035,.03,'#263238');ctx.fillStyle='#f9a825';ctx.beginPath();ctx.moveTo(cx+.065,cy-.04);ctx.lineTo(cx+.1,cy-.03);ctx.lineTo(cx+.065,cy-.022);ctx.fill();
+ circ(cx+.048,cy-.042,.007,'#fff');poly([[cx-.05,cy-.01],[cx-.11,cy+.02],[cx-.05,cy+.02]],'#1c262b');
+}
+// a house dressed up for Halloween: jack-o'-lanterns in the windows and on the step, a cobweb and a bat
+function batShape(g,x,y,s,flap){g.save();g.translate(x,y);g.fillStyle='#2b2238';const f=Math.sin(flap)*.6;
+ for(const d of [-1,1]){g.beginPath();g.moveTo(0,0);g.lineTo(d*s*.9,-s*(.55+f));g.lineTo(d*s*1.05,s*(.05-f*.4));g.quadraticCurveTo(d*s*.8,s*(.08-f*.2),d*s*.68,s*(.28-f*.3));g.quadraticCurveTo(d*s*.5,s*.05,d*s*.35,s*.3);g.quadraticCurveTo(d*s*.2,s*.05,0,s*.2);g.closePath();g.fill()}
+ g.beginPath();g.ellipse(0,s*.05,s*.2,s*.28,0,0,7);g.fill();g.beginPath();g.moveTo(-s*.14,-s*.15);g.lineTo(-s*.1,-s*.36);g.lineTo(-s*.02,-s*.18);g.lineTo(s*.02,-s*.18);g.lineTo(s*.1,-s*.36);g.lineTo(s*.14,-s*.15);g.closePath();g.fill();
+ g.fillStyle='#ffd54f';g.beginPath();g.arc(-s*.07,-s*.06,s*.045,0,7);g.arc(s*.07,-s*.06,s*.045,0,7);g.fill();g.restore()}
+function spookyHouse(v){
+ house(v);const k=pickV(v,4);
+ if(k===3)pumpkin(-.13,.17,.06,true,v*9);else{pumpkin(-.18,.1,.045,true,v*9);pumpkin(.18,.1,.045,true,v*9+2)}
+ pumpkin(k===3?-.2:-.2,.34,.065,true,v*9+4);
+ ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=.006;const wx=-.3,wy=-.06;   // a cobweb in the corner
+ for(let i=0;i<4;i++){const a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(wx,wy);ctx.lineTo(wx+Math.cos(a)*.14,wy+Math.sin(a)*.14);ctx.stroke()}
+ for(const r of [.05,.09,.13]){ctx.beginPath();for(let i=0;i<4;i++){const a=i*Math.PI/6;ctx.lineTo(wx+Math.cos(a)*r,wy+Math.sin(a)*r)}ctx.stroke()}
+ const t=tNow*1.4+v*7;batShape(ctx,.05+Math.sin(t)*.14,-.42+Math.sin(t*2)*.03,.07,tNow*14);
+}
+// hay bales with pumpkins in front (on the roads)
+function hayPumpkins(v){const f=subV(v,1)<.5?1:-1;ctx.scale(f,1);gshadow(0,.3,.4,.07);hayBale(-.12,.03,.19);pumpkin(.17,.2,.13,pickV(v,2)===1,v*20);pumpkin(-.12,.27,.08,false);pumpkin(.33,.29,.06,false)}
+// a pond with fallen leaves floating on it, going slowly round
+function leafyPond(v){pond(v,'pond');for(let i=0;i<5;i++){const a=tNow*.12+i*1.26+v*5,x=Math.cos(a)*.2,y=.04+Math.sin(a)*.1;leafShape(ctx,x,y,.04,a*2+i,LEAFC[(i+Math.floor(v*7))%6])}}
+function leafyFountain(v){fountain(v);for(let i=0;i<4;i++){const a=tNow*.18+i*1.57+v*5,x=Math.cos(a)*.22,y=.1+Math.sin(a)*.05;leafShape(ctx,x,y,.035,a*2+i,LEAFC[(i+2)%6])}}
+// on the trams' streets: a crate of pumpkins and gourds, and a toffee-apple stall
+function pumpkinCrate(v){
+ gshadow(0,.375,.38,.05);
+ pumpkin(-.17,-.0,.12,false);pumpkin(.16,-.02,.11,pickV(v,2)===1,v*20);
+ ctx.fillStyle='#f5f0e1';ctx.beginPath();ctx.ellipse(.01,.04,.1,.075,0,0,7);ctx.fill();ctx.strokeStyle='rgba(120,110,80,.4)';ctx.lineWidth=.008;for(const dx of [-.04,0,.04]){ctx.beginPath();ctx.ellipse(.01+dx,.04,.03,.073,0,0,7);ctx.stroke()}   // a white pumpkin
+ ell(-.05,.08,.06,.03,'#558b2f');ctx.fillStyle='#c5e1a5';for(let i=0;i<3;i++)ctx.fillRect(-.09+i*.03,.07,.012,.02);   // a striped gourd
+ ctx.fillStyle='#9a6b45';ctx.fillRect(-.36,.09,.72,.27);ctx.strokeStyle='rgba(60,30,10,.4)';ctx.lineWidth=.012;for(const y of [.18,.27]){ctx.beginPath();ctx.moveTo(-.36,y);ctx.lineTo(.36,y);ctx.stroke()}
+ ctx.fillStyle='#7b5233';ctx.fillRect(-.36,.09,.05,.27);ctx.fillRect(.31,.09,.05,.27);
+ ctx.fillStyle='#fff8e1';rr(-.13,.15,.26,.09,.015);ctx.fill();ctx.fillStyle='#e65100';ctx.font='bold .065px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('PUMPKINS',0,.197);
+}
+function toffeeStall(v){
+ gshadow(0,.385,.4,.05);
+ ctx.fillStyle='#5d4037';ctx.fillRect(-.34,-.2,.04,.58);ctx.fillRect(.3,-.2,.04,.58);
+ for(let i=0;i<5;i++){const x=-.24+i*.1,y=.03+(i%2)*.015;seg2(x,y,x,y-.1,'#e0c9a0',.012);circ(x,y,.038,'#b71c1c');circ(x-.012,y-.012,.012,'rgba(255,255,255,.5)');ctx.fillStyle='#8d4a1c';ctx.beginPath();ctx.arc(x,y,.038,0,Math.PI);ctx.fill()}   // toffee apples
+ pumpkin(.24,.03,.05,true,v*9);
+ ctx.fillStyle='#b07a4c';rr(-.37,.07,.74,.06,.012);ctx.fill();
+ ctx.fillStyle='#8d5f3a';ctx.fillRect(-.35,.13,.7,.24);ctx.strokeStyle='rgba(0,0,0,.2)';ctx.lineWidth=.01;for(const y of [.2,.28]){ctx.beginPath();ctx.moveTo(-.35,y);ctx.lineTo(.35,y);ctx.stroke()}
+ ctx.fillStyle='#37474f';rr(-.1,.17,.2,.11,.015);ctx.fill();ctx.lineCap='round';
+ circ(-.04,.225,.018,'#e53935');seg2(-.04,.205,-.04,.19,'#fff',.008);circ(.04,.225,.018,'#fb8c00');seg2(.04,.205,.045,.19,'#7cb342',.008);ctx.lineCap='butt';   // a little chalk board
+ for(let i=0;i<8;i++){const col=i%2?'#212121':'#ff8f00';ctx.fillStyle=col;ctx.fillRect(-.4+i*.1,-.42,.1,.22);circ(-.35+i*.1,-.2,.05,col)}   // an orange and black awning
+ ctx.fillStyle='rgba(0,0,0,.18)';ctx.fillRect(-.4,-.42,.8,.04);
+}
+// where the witch's spell landed: a giant pumpkin sitting on the broken track, with the last of the sparkles
+function giantPumpkin(v){
+ ctx.fillStyle='#6d5a4a';for(const s of [-1,1]){ctx.save();ctx.rotate(s>0?.25:-.2);ctx.fillRect(s*.3-.08,-.08,.16,.035);ctx.fillRect(s*.3-.08,.05,.16,.035);ctx.restore()}   // bits of rail
+ pumpkin(0,.04,.3,false);
+ for(let i=0;i<6;i++){const a=i*1.05+tNow*.9,r=.36+.04*Math.sin(tNow*3+i),tw=.5+.5*Math.sin(tNow*5+i*2);ctx.globalAlpha=tw;twinkle(ctx,Math.cos(a)*r,Math.sin(a)*r*.9,.035,i%2?'#e1bee7':'#fff59d');ctx.globalAlpha=1}
+}
+function twinkle(g,x,y,s,col){g.fillStyle=col;g.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4,r=i%2?s*.3:s;g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath();g.fill()}
+function obstacleHalloween(c,base){
+ scene(c,v=>c.ob===9?giantPumpkin(v):c.ob===0?autumnTree(v):c.ob===1?(base==='tram'?spookyHouse(v):base==='road'?hayPumpkins(v):pumpkinPatch(v)):
+  c.ob===2?(base==='tram'?leafyFountain(v):leafyPond(v)):c.ob===3?(base==='tram'?pumpkinCrate(v):toadstools(v)):(base==='tram'?toffeeStall(v):scarecrow(v)));
+}
+// orange, black and purple bunting on the sheds, and a garland of autumn leaves with a jack-o'-lantern over the stations
+function spookyRoof(c){const d=c.dir;ctx.save();ctx.translate((c.x+.5)*cs,(c.y+.5)*cs);ctx.rotate(Math.atan2(DY[d],DX[d]));
+ const C=['#ff8f00','#212121','#8e24aa','#ff8f00','#212121'];ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=cs*.014;
+ ctx.beginPath();ctx.moveTo(-cs*.44,-cs*.42);ctx.quadraticCurveTo(-cs*.3,0,-cs*.44,cs*.42);ctx.stroke();
+ for(let i=0;i<7;i++){const t=(i+.5)/7,y=-cs*.42+t*cs*.84,x=-cs*.44+2*t*(1-t)*cs*.14*2;ctx.fillStyle=C[i%5];ctx.beginPath();ctx.moveTo(x,y-cs*.045);ctx.lineTo(x+cs*.1,y);ctx.lineTo(x,y+cs*.045);ctx.closePath();ctx.fill()}
+ ctx.restore()}
+function spookyCap(c){const X=(c.x+.5)*cs,Y=(c.y+.5)*cs;
+ ctx.strokeStyle='#6d4c2f';ctx.lineWidth=cs*.025;ctx.lineCap='round';ctx.beginPath();ctx.arc(X,Y,cs*.4,Math.PI*1.12,Math.PI*1.88);ctx.stroke();ctx.lineCap='butt';
+ for(let i=0;i<7;i++){const a=Math.PI*(1.14+i*.12),fx=X+Math.cos(a)*cs*.4,fy=Y+Math.sin(a)*cs*.4;leafShape(ctx,fx,fy,cs*.07,a+(i%2?.6:-.6),LEAFC[i%6])}
+ pumpkin(X+cs*.33,Y-cs*.3,cs*.11,true,c.x+c.y)}
+// Jack's face: a jack-o'-lantern looking up out of the cab, lit from inside (r is the size of his head)
+function jackFace(r){
+ ctx.globalAlpha=.3+.1*Math.sin(tNow*7);circ(0,0,r*1.6,'#ffcc66');ctx.globalAlpha=1;
+ ctx.fillStyle='#fb8c00';ctx.beginPath();ctx.ellipse(0,0,r,r*.92,0,0,7);ctx.fill();ctx.strokeStyle='#8a3c00';ctx.lineWidth=r*.12;ctx.stroke();
+ ctx.strokeStyle='rgba(150,60,0,.5)';ctx.lineWidth=r*.08;for(const s of [-1,1]){ctx.beginPath();ctx.ellipse(0,0,r*.55,r*.9,0,s>0?-1.2:1.95,s>0?1.2:4.35);ctx.stroke()}
+ ctx.fillStyle='#ffd54f';for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(r*.42,s*r*.12);ctx.lineTo(r*.42,s*r*.5);ctx.lineTo(r*.12,s*r*.32);ctx.closePath();ctx.fill()}   // eyes
+ ctx.beginPath();ctx.moveTo(-r*.08,-r*.55);ctx.quadraticCurveTo(-r*.7,0,-r*.08,r*.55);ctx.lineTo(-r*.24,r*.25);ctx.lineTo(-r*.16,0);ctx.lineTo(-r*.24,-r*.25);ctx.closePath();ctx.fill();   // a big grin
+ ctx.fillStyle='#6b7a2a';ctx.beginPath();ctx.ellipse(-r*.98,0,r*.22,r*.14,0,0,7);ctx.fill()}   // his stalk, at the back
+// Jack's train: his head in the cab, pumpkins on every wagon (in place of the hay, on the roads)
+function jackBits(tr,base){
+ const f=vf(tr);if(!f.jack)return;
+ const nc=tr.cars||1,tow=base==='road'?{car:'caravan',bus:'busmid',tractor:'hay'}[f.vkind||'car']:'';
+ for(let k=1;k<=nc;k++){if(tr.s-CAR*k<0)continue;
+  if(k===nc&&nc>=2&&(base==='rail'||base==='boat'))continue;
+  if(tow==='caravan'||tow==='busmid')continue;
+  const q=trainPos(tr,tr.s-CAR*k);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);
+  if(tow==='hay'){ctx.fillStyle='#8d6e63';rr(-cs*.26,-cs*.17,cs*.52,cs*.34,cs*.03);ctx.fill()}
+  pumpkinPile(k);ctx.restore()}
+ const p=trainPos(tr,tr.s),hx=base==='rail'?-.17:base==='boat'?-.1:base==='road'?(f.vkind==='tractor'?-.12:f.vkind==='bus'?.1:-.04):-.06;
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.ang);ctx.translate(cs*hx,0);jackFace(cs*.095);ctx.restore()}
+// the ghost train: it glows, you can see through it, mist trails out behind, and a ghost rides on every wagon
+// (the front one waving)
+function ghostTrain(fn,tr,base){const nc=tr.cars||1;
+ for(let k=0;k<=nc;k++){if(tr.s-CAR*k<0)continue;const q=trainPos(tr,tr.s-CAR*k);const gl=ctx.createRadialGradient(q.x,q.y,cs*.05,q.x,q.y,cs*.55);gl.addColorStop(0,'rgba(170,255,210,.55)');gl.addColorStop(1,'rgba(170,255,210,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(q.x,q.y,cs*.55,0,7);ctx.fill()}
+ ctx.save();ctx.globalAlpha=.7+.15*Math.sin(tNow*5);fn(tr);ghostWagons(tr,base);ctx.restore();
+ const back=trainPos(tr,Math.max(0,tr.s-CAR*nc-.35));for(let i=0;i<4;i++){const f=((tNow*.8+i*.25)%1);ghostWisp(ctx,back.x+Math.sin(i*2.1+tNow)*cs*.08,back.y-f*cs*.3,cs*(.05+f*.07),.5*(1-f))}
+ for(let k=nc;k>=0;k--){if(tr.s-CAR*k<0)continue;const q=trainPos(tr,tr.s-CAR*k);ghostSprite(ctx,q.x,q.y-cs*.2,cs*(k?.5:.6),tNow,k*1.3+(tr.i||0),k===0,1)}}
+// its wagons are covered over (where the pirates keep their gold)
+function ghostWagons(tr,base){const nc=tr.cars||1;if(base==='tram')return;const col=vf(tr).l;
+ for(let k=1;k<=nc;k++){if(tr.s-CAR*k<0)continue;const q=trainPos(tr,tr.s-CAR*k);ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ang);ctx.fillStyle=col;
+  if(base==='rail')rr(-cs*.22,-cs*.11,cs*.44,cs*.22,cs*.06);else if(base==='boat')rr(-cs*.225,-cs*.102,cs*.405,cs*.204,cs*.037);else rr(-cs*.2,-cs*.12,cs*.4,cs*.24,cs*.03);
+  ctx.fill();ctx.restore()}}
+// A classic cartoon ghost, face on: a round head, a body that flows down to a wavy hem, little arms, big eyes, an "oooo" mouth.
+// s is its height; ph sets it bobbing out of step with the others; wave raises its arms.
+function ghostSprite(g,x,y,s,t,ph,wave,alpha){
+ const w=s*.64,bob=Math.sin(t*3+ph)*s*.05;g.save();g.translate(x,y+bob);g.globalAlpha=alpha||1;
+ const gl=g.createRadialGradient(0,-s*.05,s*.1,0,-s*.05,s*.75);gl.addColorStop(0,'rgba(220,240,255,.45)');gl.addColorStop(1,'rgba(220,240,255,0)');
+ g.fillStyle=gl;g.beginPath();g.arc(0,-s*.05,s*.75,0,7);g.fill();
+ const body=()=>{g.beginPath();g.moveTo(-w/2,s*.3);g.lineTo(-w/2,-s*.14);g.bezierCurveTo(-w/2,-s*.66,w/2,-s*.66,w/2,-s*.14);g.lineTo(w/2,s*.3);
+  const n=4;for(let i=0;i<n;i++){const x0=w/2-i*w/n,x1=w/2-(i+1)*w/n,dip=s*(.46+.04*Math.sin(t*6+i*1.7+ph));g.quadraticCurveTo((x0+x1)/2,dip,x1,s*.3)}g.closePath()};
+ // little arms, waving
+ g.fillStyle='#f4f8fc';g.strokeStyle='rgba(110,130,150,.55)';g.lineWidth=s*.025;
+ for(const d of [-1,1]){const up=wave?.5+.35*Math.sin(t*7+ph+d):.1;g.save();g.translate(d*w*.48,-s*.02);g.rotate(d*(-.4-up));g.beginPath();g.ellipse(d*s*.1,0,s*.13,s*.06,0,0,7);g.fill();g.stroke();g.restore()}
+ g.fillStyle='#fbfdff';body();g.fill();g.stroke();
+ g.save();body();g.clip();g.fillStyle='rgba(170,195,220,.35)';g.beginPath();g.ellipse(w*.42,s*.05,w*.32,s*.6,0,0,7);g.fill();g.restore();   // shading down one side
+ g.fillStyle='#22272e';for(const d of [-1,1]){g.beginPath();g.ellipse(d*s*.11,-s*.2,s*.055,s*.085,0,0,7);g.fill()}
+ g.fillStyle='#fff';for(const d of [-1,1]){g.beginPath();g.arc(d*s*.11-s*.018,-s*.23,s*.018,0,7);g.fill()}
+ const o=.8+.25*Math.sin(t*4+ph);g.fillStyle='#22272e';g.beginPath();g.ellipse(0,-s*.02,s*.045*o,s*.065*o,0,0,7);g.fill();
+ g.fillStyle='rgba(255,150,170,.35)';for(const d of [-1,1]){g.beginPath();g.ellipse(d*s*.2,-s*.09,s*.045,s*.025,0,0,7);g.fill()}
+ g.restore()}
+// a wisp of mist left behind
+function ghostWisp(g,x,y,r,a){g.fillStyle=`rgba(235,245,255,${a})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+// the friendly witch on her broomstick, side on, with her black cat; dir 1 flies right. s is about her height.
+// With sil she is drawn as a dark shape against the moon.
+function witchSprite(g,x,y,s,t,dir,sil){
+ const P=sil?{stick:'#2a1b3d',bris:'#2a1b3d',dress:'#2a1b3d',cape:'#2a1b3d',skin:'#2a1b3d',hair:'#2a1b3d',hat:'#2a1b3d',band:'#2a1b3d',sock:'#2a1b3d',sock2:'#2a1b3d',boot:'#2a1b3d',cat:'#2a1b3d'}:
+  {stick:'#8d5a2b',bris:'#d9a441',dress:'#7b3fa0',cape:'#4a2466',skin:'#ffd9b8',hair:'#f57c00',hat:'#2b2238',band:'#8e24aa',sock:'#8e24aa',sock2:'#ff9800',boot:'#212121',cat:'#212121'};
+ g.save();g.translate(x,y+Math.sin(t*4)*s*.04);g.scale(dir*s/60,s/60);
+ g.save();g.rotate(-.08);
+ g.fillStyle=P.cape;g.beginPath();g.moveTo(2,-26);g.quadraticCurveTo(-18,-20+Math.sin(t*8)*3,-30,-6+Math.sin(t*8+1)*4);g.lineTo(-22,-2);g.quadraticCurveTo(-10,-8,0,-8);g.closePath();g.fill();   // the cape, flapping
+ g.strokeStyle=P.bris;g.lineWidth=2;g.lineCap='round';for(let i=0;i<7;i++){g.beginPath();g.moveTo(-30,2);g.lineTo(-48-Math.sin(i)*3,-6+i*2.6+Math.sin(t*6+i)*.8);g.stroke()}   // bristles
+ g.fillStyle=sil?P.bris:'#b07a2c';g.fillRect(-33,-1,6,6);
+ g.strokeStyle=P.stick;g.lineWidth=3.2;g.beginPath();g.moveTo(-34,2);g.lineTo(34,-2);g.stroke();   // the stick
+ // the cat on the back of the broom, its tail curling up
+ g.fillStyle=P.cat;g.beginPath();g.ellipse(-22,-4,6,5,0,0,7);g.fill();g.beginPath();g.arc(-17,-11,4,0,7);g.fill();
+ g.beginPath();g.moveTo(-20,-13);g.lineTo(-20,-18);g.lineTo(-17,-14);g.lineTo(-14,-17);g.lineTo(-14,-12);g.fill();
+ g.strokeStyle=P.cat;g.lineWidth=2;g.beginPath();g.moveTo(-27,-4);g.quadraticCurveTo(-34,-10+Math.sin(t*3)*2,-30,-17);g.stroke();
+ if(!sil){g.fillStyle='#ffeb3b';g.beginPath();g.arc(-16,-12,1.1,0,7);g.arc(-18.5,-12,1.1,0,7);g.fill()}
+ // her legs over the stick: stripy stockings and pointed boots
+ g.lineWidth=3.4;for(const [ox,ph] of [[6,0],[10,1.3]]){const kx=ox+6,ky=8+Math.sin(t*4+ph)*1.2;
+  for(let j=0;j<4;j++){g.strokeStyle=j%2?P.sock2:P.sock;g.beginPath();g.moveTo(ox+(kx-ox)*j/4,2+(ky-2)*j/4);g.lineTo(ox+(kx-ox)*(j+1)/4,2+(ky-2)*(j+1)/4);g.stroke()}
+  g.fillStyle=P.boot;g.beginPath();g.moveTo(kx-2,ky-1);g.lineTo(kx+7,ky+1);g.quadraticCurveTo(kx+10,ky-2,kx+9,ky-4);g.lineTo(kx+2,ky+3);g.closePath();g.fill()}
+ // her dress, arm and wand
+ g.fillStyle=P.dress;g.beginPath();g.moveTo(-2,-25);g.lineTo(9,-25);g.lineTo(15,3);g.lineTo(-6,3);g.closePath();g.fill();
+ g.strokeStyle=P.dress;g.lineWidth=3.2;g.beginPath();g.moveTo(7,-19);g.lineTo(16,-14);g.stroke();
+ g.strokeStyle=sil?P.stick:'#5d4037';g.lineWidth=1.6;g.beginPath();g.moveTo(16,-14);g.lineTo(27,-21);g.stroke();
+ if(!sil){g.globalAlpha=.6+.4*Math.sin(t*10);twinkle(g,28,-22,4.5,'#fff59d');g.globalAlpha=1}
+ // her face, hair and hat
+ g.fillStyle=P.hair;g.beginPath();g.moveTo(-1,-34);g.quadraticCurveTo(-12,-30+Math.sin(t*6)*2,-14,-20);g.quadraticCurveTo(-6,-24,-1,-24);g.closePath();g.fill();
+ g.fillStyle=P.skin;g.beginPath();g.arc(4,-30,6.5,0,7);g.fill();
+ if(!sil){g.fillStyle='#212121';g.beginPath();g.arc(7,-31,1,0,7);g.fill();g.fillStyle='rgba(239,83,80,.55)';g.beginPath();g.arc(6,-27.5,1.8,0,7);g.fill();
+  g.strokeStyle='#8d3b2a';g.lineWidth=.9;g.beginPath();g.arc(8,-28.5,2.2,.2,1.6);g.stroke();g.fillStyle=P.skin;g.beginPath();g.arc(10.3,-30,1.4,0,7);g.fill()}
+ g.fillStyle=P.hat;g.beginPath();g.ellipse(3,-35,12,2.6,-.1,0,7);g.fill();
+ g.beginPath();g.moveTo(-3,-35.5);g.lineTo(9,-36.5);g.quadraticCurveTo(4,-46,-6,-56);g.quadraticCurveTo(-2,-46,-3,-35.5);g.fill();
+ if(!sil){g.fillStyle=P.band;g.beginPath();g.moveTo(-3.2,-37.5);g.lineTo(8.6,-38.6);g.lineTo(8,-40.5);g.lineTo(-3,-39.6);g.closePath();g.fill();g.fillStyle='#ffd54f';g.fillRect(1.5,-40.2,2.6,2.4)}
+ g.restore();g.restore()}
+// the spell: a swirl of stars coming down onto a square (k goes 0 to 1)
+function spellSwirl(g,x,y,r,k){for(let i=0;i<12;i++){const a=i*.52+k*9,rr2=r*(1-k*.7)*(.6+.4*((i*7)%5)/4);g.globalAlpha=.85;twinkle(g,x+Math.cos(a)*rr2,y+Math.sin(a)*rr2*.8,r*(.09+.05*(i%3)),['#e1bee7','#fff59d','#b2ff59','#ffffff'][i%4])}g.globalAlpha=1}
+// leaves blowing about over the board, tumbling as they go
+let leafFall=[];
+function tumble(arr,W,H,dt,g){for(const f of arr){f.y+=f.v*dt*.38;f.x+=(Math.sin(tNow*.9+f.ph)*.7+.6)*f.v*.45*dt;if(f.y>H+6){f.y=-6;f.x=Math.random()*W}if(f.x<-6)f.x+=W+12;if(f.x>W+6)f.x-=W+12;
+ g.save();g.translate(f.x,f.y);g.scale(1,.35+.65*Math.abs(Math.sin(tNow*2.2+f.ph*3)));leafShape(g,0,0,f.r*1.4,tNow*1.6+f.ph,LEAFC[Math.floor(f.ph*10)%6]);g.restore()}}
+function drawLeaves(dt){const W=cs*LV.size;snowField(leafFall,W,W,Math.round(LV.size*LV.size*.22),cs*.05);tumble(leafFall,W,W,dt,ctx)}
+// on the home screen: dusk, the moon, bats, falling leaves, now and then a witch across the moon, and Jack's head
+let tleaves=[],leafT=0;
+function titleAutumn(c,w,h){const now=performance.now()/1000,dt=Math.min(.05,now-(leafT||now));leafT=now;
+ const mx=w-46,my=34;c.save();c.globalCompositeOperation='destination-over';
+ const gl=c.createRadialGradient(mx,my,12,mx,my,32);gl.addColorStop(0,'rgba(255,244,204,.5)');gl.addColorStop(1,'rgba(255,244,204,0)');c.fillStyle=gl;c.beginPath();c.arc(mx,my,32,0,7);c.fill();
+ c.fillStyle='#fff2c4';c.beginPath();c.arc(mx,my,17,0,7);c.fill();c.restore();
+ c.save();c.globalCompositeOperation='destination-over';c.fillStyle='#f0e0a8';for(const [dx,dy,r] of [[-5,-4,3.2],[5,4,2.4],[4,-7,1.6]]){c.beginPath();c.arc(mx+dx,my+dy,r,0,7);c.fill()}c.restore();
+ for(let i=0;i<5;i++){const tw=.4+.6*Math.abs(Math.sin(tNow*1.3+i*2));c.globalAlpha=tw;twinkle(c,[22,70,130,48,180][i],[12,30,10,46,24][i],[2.2,1.6,2,1.4,1.8][i],'#fff8e1')}c.globalAlpha=1;
+ for(let i=0;i<3;i++){const t=tNow*(.05+i*.012)+i*.37,bx=((t%1)*(w+80))-40,by=18+i*14+Math.sin(tNow*2+i*3)*8;batShape(c,bx,by,6+i,tNow*16+i*2)}
+ const W=18,ph=tNow%W;if(ph<6){const k=ph/6;witchSprite(c,-40+k*(w+80),my+6-Math.sin(k*Math.PI)*10,26,tNow,1,true)}
+ snowField(tleaves,w,h,18,3.4);tumble(tleaves,w,h,dt,c)}
+function titleJack(c,x,y){const r=8.5,fl=.85+.15*Math.sin(tNow*8);c.save();c.translate(x,y-7);
+ c.globalAlpha=.35*fl;c.fillStyle='#ffcc66';c.beginPath();c.arc(0,0,r*1.7,0,7);c.fill();c.globalAlpha=1;
+ for(const [dx,rx,col] of [[-.45,.55,'#e06200'],[.45,.55,'#e06200'],[0,.5,'#fb8c00']]){c.fillStyle=col;c.beginPath();c.ellipse(dx*r,0,rx*r,r*.86,0,0,7);c.fill()}
+ c.fillStyle='#6b7a2a';c.fillRect(-1.2,-r*1.1,2.6,r*.35);
+ c.fillStyle=`rgb(255,${Math.round(200+40*fl)},80)`;for(const s of [-1,1]){c.beginPath();c.moveTo(s*r*.12,-r*.05);c.lineTo(s*r*.5,-r*.05);c.lineTo(s*r*.31,-r*.42);c.closePath();c.fill()}
+ c.beginPath();c.moveTo(-r*.55,r*.18);c.quadraticCurveTo(0,r*.8,r*.55,r*.18);c.lineTo(r*.2,r*.3);c.lineTo(0,r*.22);c.lineTo(-r*.2,r*.3);c.closePath();c.fill();c.restore()}
+
 const SKINS={
  rail:{label:'Trains',place:'Railway',word:'train',ground:['#7cc65d','#86cf68'],disc:['#7a4a24','#c98d4b'],
   obn:['a tree','a big rock','the pond','the flowers','a sheep'],
@@ -3657,15 +4134,34 @@ SKINS.eroad=Object.assign({},SKINS.road,{baddie:FOX,baddieLabel:'Fox',baddieName
  obn:['a blossom tree','a hen and her chicks','the duck pond','the daffodils','a ewe and her lamb'],
  vehicle:tr=>{vehicleRoad(tr);bunnyBits(tr,'road')},depot:c=>{depotRoad(c);springRoof(c)},station:c=>{stationRoad(c);springCap(c)},obstacle:c=>obstacleEaster(c,'road'),
  title:(c,w,h)=>{titleRoad(c,w,h);titleSpring(c,w,h)},start:cuckoo});
-// Which styles can be picked. Christmas styles appear by themselves throughout December, and Easter styles from two weeks
-// before Easter Sunday to a week after (by the device's date).
+const ghostly=(fn,base)=>tr=>{if(tr.pirate)ghostTrain(fn,tr,base);else{fn(tr);jackBits(tr,base)}};
+const ghostNoSmoke=b=>tr=>!!tr.pirate||(!!b&&b(tr));
+const AUTUMN=['#a3b85a','#9bb153'];
+SKINS.hrail=Object.assign({},SKINS.rail,{baddie:GHOST,baddieLabel:'Ghost',baddieName:'the ghost train',phrases:ghostWords('train').concat(sweetWords),label:'Halloween Train',tagLift:.42,noSmoke:ghostNoSmoke(SKINS.rail.noSmoke),place:'Spooky Railway',jack:true,sweets:true,leaves:true,
+ ground:AUTUMN,groundDeco:autumnDeco,obn:['an autumn tree','the pumpkin patch','the pond','the toadstools','the scarecrow'],
+ vehicle:ghostly(vehicleRail,'rail'),depot:c=>{depotRail(c);spookyRoof(c)},station:c=>{stationRail(c);spookyCap(c)},obstacle:c=>obstacleHalloween(c,'rail'),
+ title:(c,w,h)=>{titleRail(c,w,h);titleAutumn(c,w,h)},start:owlHoot});
+SKINS.htram=Object.assign({},SKINS.tram,{baddie:GHOST,baddieLabel:'Ghost',baddieName:'the ghost tram',phrases:ghostWords('tram').concat(sweetWords),label:'Halloween Tram',tagLift:.42,noSmoke:ghostNoSmoke(SKINS.tram.noSmoke),place:'Spooky Tramway',jack:true,sweets:true,leaves:true,
+ groundDeco:autumnCobbles,obn:['an autumn tree','a house','the fountain','a crate of pumpkins','the toffee-apple stall'],
+ vehicle:ghostly(vehicleTram,'tram'),depot:c=>{depotTram(c);spookyRoof(c)},station:c=>{stationTram(c);spookyCap(c)},obstacle:c=>obstacleHalloween(c,'tram'),
+ title:(c,w,h)=>{titleTram(c,w,h);titleAutumn(c,w,h)},start:owlHoot});
+SKINS.hboat=Object.assign({},SKINS.boat,{baddie:GHOST,baddieLabel:'Ghost',baddieName:'the ghost boat',phrases:ghostWords('boat').concat(sweetWords,SKINS.boat.phrases),label:'Halloween Boats',tagLift:.42,noSmoke:ghostNoSmoke(SKINS.boat.noSmoke),place:'Spooky Canal',jack:true,paleBaddie:true,sweets:true,leaves:true,
+ ground:AUTUMN,groundDeco:autumnDeco,obn:['an autumn tree','the pumpkin patch','the pond','the toadstools','the scarecrow'],
+ vehicle:ghostly(vehicleBoat,'boat'),depot:c=>{depotBoat(c);spookyRoof(c)},station:c=>{stationBoat(c);spookyCap(c)},obstacle:c=>obstacleHalloween(c,'boat'),
+ title:(c,w,h)=>{titleBoat(c,w,h);titleAutumn(c,w,h)},start:owlHoot});
+SKINS.hroad=Object.assign({},SKINS.road,{baddie:GHOST,baddieLabel:'Ghost',baddieName:'the ghost truck',phrases:ghostRoadWords.concat(sweetWords,roadWords),label:'Halloween Roads',tagLift:.42,noSmoke:ghostNoSmoke(SKINS.road.noSmoke),place:'Spooky Road Trip',jack:true,sweets:true,leaves:true,
+ ground:AUTUMN,groundDeco:autumnDeco,obn:['an autumn tree','the hay and pumpkins','the pond','the toadstools','the scarecrow'],
+ vehicle:ghostly(vehicleRoad,'road'),depot:c=>{depotRoad(c);spookyRoof(c)},station:c=>{stationRoad(c);spookyCap(c)},obstacle:c=>obstacleHalloween(c,'road'),
+ title:(c,w,h)=>{titleRoad(c,w,h);titleAutumn(c,w,h)},start:owlHoot});
+// Which styles can be picked. Christmas styles appear by themselves throughout December, Easter styles from two weeks
+// before Easter Sunday to a week after, and Halloween styles through October and on 1 November (by the device's date).
 // The test version shows everything all year; tools/promote.py switches TESTING off and hides styles not yet released.
 const TESTING=true;
 const HIDE_SKINS=[];
 const CHRISTMAS_SKINS=['xrail','xtram','xboat'];
 const inChristmas=()=>new Date().getMonth()===11;   // 1 to 31 December
-const skinOK=k=>!!SKINS[k]&&(TESTING||(!HIDE_SKINS.includes(k)&&(!CHRISTMAS_SKINS.includes(k)||inChristmas())&&(!EASTER_SKINS.includes(k)||inEaster())));
-const seasonBase=k=>{k=String(k||'');const b=k.slice(1);return /^[xe]/.test(k)&&skinOK(b)?b:'rail'};
+const skinOK=k=>!!SKINS[k]&&(TESTING||(!HIDE_SKINS.includes(k)&&(!CHRISTMAS_SKINS.includes(k)||inChristmas())&&(!EASTER_SKINS.includes(k)||inEaster())&&(!HALLOWEEN_SKINS.includes(k)||inHalloween())));
+const seasonBase=k=>{k=String(k||'');const b=k.slice(1);return /^[xeh]/.test(k)&&skinOK(b)?b:'rail'};
 let SK=skinOK(save.skin)?SKINS[save.skin]:SKINS[seasonBase(save.skin)];
 // the skin's own words: train -> tram (keeps capitals and plurals)
 function W(s){
@@ -3744,7 +4240,7 @@ function titleRail(c,w,h){
    c.fillStyle='rgba(0,0,0,.25)';c.fillRect(x-38,y0+35,76,7);c.restore();                             // running board
    c.fillStyle=f.d;c.fillRect(x-38,ty,30,58);                                                          // the cab
    c.fillStyle='#3b2a20';box(x-41,ty-3,36,5,2);c.fill();                                               // its roof
-   if(f.bunny)titleEars(c,x-23,ty-3);
+   if(f.bunny)titleEars(c,x-23,ty-3);if(f.jack)titleJack(c,x-23,ty-3);
    glass(x-32,ty+6,13,12,'#2a1a10');
    c.fillStyle='#f2b632';c.beginPath();c.ellipse(x+3,y0+.5,8,6,0,Math.PI,0);c.fill();                    // brass dome
    c.fillStyle='#ffe08a';c.beginPath();c.ellipse(x+1,y0-2.5,2.6,1.6,0,0,7);c.fill();
@@ -3851,7 +4347,7 @@ $('namesb').onclick=()=>{ac();showNames()};
 $('skinb').onclick=()=>{ac();const ks=Object.keys(SKINS).filter(skinOK),i=ks.indexOf(skinOK(save.skin)?save.skin:seasonBase(save.skin));save.skin=ks[(i+1)%ks.length];SK=SKINS[save.skin];persist();setTitle();SK.start();if(LV&&(LV.made||LV.editing))LV=null;else if(LV)loadLevel(LV.s,LV.l,true)};
 $('home').onclick=()=>{closeModal();if(MK.on)mkClose();if(LV&&mode!=='edit')resetRun();$('title').classList.add('on')};
 $('snd').onclick=()=>{save.muted=!save.muted;persist();drawSnd();if(!save.muted)sfx.click()};
-$('go').onclick=()=>{ac();if(!LV)return;if(mode==='edit')startRun();else resetRun()};
+$('go').onclick=()=>{ac();if(!LV)return;if(mode==='spell'){if(SP&&SP.changed){mode='run';setGo();sfx.whistle()}return}if(mode==='edit')startRun();else resetRun()};
 $('clear').onclick=()=>{if(!LV)return;if(mode!=='edit')resetRun();LV.cells.forEach(c=>{if(c.t==='empty')c.conns=[]});sfx.click()};
 $('help').onclick=()=>{ac();if(LV)hint()};
 
@@ -3868,7 +4364,8 @@ const TITLE_X=['Snowy','Frosty','Jolly','Twinkly','Merry','Sparkly','Cosy','Icy'
 const TITLE_B=['Hill','Valley','Meadow','Junction','Loop','Farm','Woods','Lake','Village','Bridge','Park','Garden','Harbour','Corner','Lane'];
 const pickOne=a=>a[Math.floor(Math.random()*a.length)];
 const TITLE_E=['Springy','Hoppy','Bouncy','Blossom','Sunny','Fluffy','Chirpy','Eggy'];
-const randomTitle=()=>pickOne(SK.santa?TITLE_X:SK.bunny?TITLE_E:TITLE_A)+' '+pickOne(TITLE_B);
+const TITLE_H=['Spooky','Pumpkin','Ghostly','Witchy','Moonlit','Misty','Batty','Hooting'];
+const randomTitle=()=>pickOne(SK.santa?TITLE_X:SK.bunny?TITLE_E:SK.jack?TITLE_H:TITLE_A)+' '+pickOne(TITLE_B);
 const cleanTitle=s=>String(s||'').replace(/[<>&"'`\\]/g,'').replace(/\s+/g,' ').trim().slice(0,30);
 // names for the trains: your own name first, then your friends, then the built-in names
 function madeDescs(M){
@@ -3888,7 +4385,7 @@ const TOOLS=[
  {id:'track',kid:1,label:()=>SK.road?'Road':SK.word==='boat'?'Canal':'Track',hint:'Draw track with your finger. Tap a piece to rub it out.',
   big:'Draw track, or tap a square for one piece. Tap a piece to turn it. Draw off a track for points.'},
  {id:'nature',kid:1,label:()=>'Trees',hint:'Tap to put trees and animals. Tap one to change it.'},
- {id:'gem',kid:1,label:()=>SK.eggs?'Eggs':'Gems',hint:'Tap to put gems on the way'},
+ {id:'gem',kid:1,label:()=>SK.eggs?'Eggs':SK.sweets?'Sweets':'Gems',hint:'Tap to put gems on the way'},
  {id:'hide',label:()=>'Hide',hint:'Tap track the player must draw for themselves'},
  {id:'spin',label:()=>'Spinner',hint:'Tap track to make it spin. On an empty square, keep tapping to pick a straight or a curve.'},
  {id:'double',label:()=>'Double',hint:'Tap for a double curve. Tap it again to turn it.'},
