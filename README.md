@@ -43,6 +43,10 @@ Only in the test version so far:
 - **Sharing**: Share sends a link (about 160 characters). Whoever opens it plays the level, with the names on their own device; it is also kept in their My levels. Names are never put in the link. On iPhone and iPad an app on the home screen keeps its own storage, so inside the app use *Add from a link* and paste the link.
 - The checker searches for track the player could draw and settings for spinners and points, then runs the trains with the game's own rules to choose when to let each train go at a red light. It solves every built-in level, and its solutions win when played in the real game.
 
+## Tests
+
+The `tests` folder has the checks run before each change goes into the test version or the main game: level checks, test players for the level maker and the witch, and a check for drawing that Safari gets wrong. See [tests/README.md](tests/README.md).
+
 ## Privacy
 
 Names, progress and made levels are stored only in the browser's local storage on that device. A shared level link carries only the level (no names). Nothing is sent anywhere: the game has no accounts, analytics, adverts or network requests. The main game and the test version keep separate saved progress.
