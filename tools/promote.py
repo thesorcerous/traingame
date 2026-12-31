@@ -20,7 +20,7 @@ R('<meta name="apple-mobile-web-app-title" content="Rail Test">','<meta name="ap
 R('<title>My Railway (test version)</title>','<title>My Railway</title>')
 R(' <p style="margin:-8px 0 0;font-size:15px;background:#fff;border-radius:999px;padding:3px 12px;color:#a34f00;font-weight:700">Test version</p>\n','')
 R("// Test version: its own storage. On first run it copies progress from the main game, and never writes back to it.\nconst SAVE_KEY='railway-beta-v1';",
-  "// The main game's saved progress (same key as earlier versions, so nobody loses progress).\nconst SAVE_KEY='finleys-railway-v2';")
+  "// The main game's saved progress.\nconst SAVE_KEY='my-railway-progress';")
 R("const NAMES_KEY='railway-beta-names';","const NAMES_KEY='my-railway-names';")
 R("const LEVELS_KEY='railway-beta-levels';","const LEVELS_KEY='my-railway-levels';")
 R("const stageOpen=s=>true;   // test version: every stage is open",

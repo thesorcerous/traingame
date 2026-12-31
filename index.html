@@ -1255,21 +1255,28 @@ function adviseLevel(V,R){
 //#LOGIC-END
 
 /* ---------- state ---------- */
-// The main game's saved progress (same key as earlier versions, so nobody loses progress).
-const SAVE_KEY='finleys-railway-v2';
+// The main game's saved progress.
+const SAVE_KEY='my-railway-progress';
+// The main game's progress (in the main game, this is SAVE_KEY itself). Earlier versions of the main game kept it
+// under keys with a child's name in them: oldSaves() finds those keys without the name being written here.
+const MAIN_KEY='my-railway-progress';
+function oldSaves(){const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||'',m=/^[a-z]+s-railway-(v[12])$/.exec(k);if(m)o[m[1]]=k}}catch(e){}return o}
 let save={prog:{1:1},stars:{},clocks:{},best:{},gclock:false,muted:false,seen:{},all:false,cur:null,learn:{what:'letters',max:10,lcase:'lower',dots:false}};
 try{
  const s=JSON.parse(localStorage.getItem(SAVE_KEY));
- const main=s&&s.prog?null:JSON.parse(localStorage.getItem('finleys-railway-v2'));
+ const old=oldSaves(),mk=s&&s.prog?null:JSON.parse(localStorage.getItem(MAIN_KEY));
+ const main=s&&s.prog?null:mk&&mk.prog?mk:old.v2?JSON.parse(localStorage.getItem(old.v2)):null;
  if(s&&s.prog)save=Object.assign(save,s);
  else if(main&&main.prog)save=Object.assign(save,main);
- else{const o=JSON.parse(localStorage.getItem('finleys-railway-v1'));
+ else{const o=old.v1?JSON.parse(localStorage.getItem(old.v1)):null;
   if(o&&o.unlocked){save.prog[1]=Math.min(21,o.unlocked);for(const k in o.stars||{})if(+k<=20)save.stars['1-'+k]=o.stars[k];save.muted=!!o.muted}}
 }catch(e){}
 if(save.learn&&'tricky' in save.learn){save.learn.lcase=save.learn.tricky?'mix':'lower';save.learn.dots=!!save.learn.tricky;delete save.learn.tricky}
 save.learn=Object.assign({what:'letters',max:10,lcase:'lower',dots:false},save.learn);
 if(!save.clocks||typeof save.clocks!=='object')save.clocks={};if(!save.best||typeof save.best!=='object')save.best={};
 const persist=()=>{try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}};
+// The main game moves progress from an old key (see oldSaves) to its own key once, then removes the old keys.
+if(SAVE_KEY===MAIN_KEY){const old=oldSaves();try{if((old.v1||old.v2)&&!localStorage.getItem(MAIN_KEY)){persist();if(localStorage.getItem(MAIN_KEY))for(const v in old)localStorage.removeItem(old[v])}}catch(e){}}
 const prog=s=>save.prog[s]||1;
 // A stage opens when the one before it is finished. Super Mix and Magic Portals open after Pirate Trains;
 // Switch in Time after Magic Portals, Beat the Clock after Switch in Time, and Rolling Start after Beat the Clock.

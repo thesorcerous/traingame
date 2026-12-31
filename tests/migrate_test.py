@@ -6,7 +6,7 @@ import json,re,subprocess,time,shutil,pathlib,sys,tempfile
 from playwright.sync_api import sync_playwright
 from common import ROOT,game,save_key
 OLD=game(sys.argv[1] if len(sys.argv)>1 else 'main');NEW=pathlib.Path(sys.argv[2] if len(sys.argv)>2 else '/tmp/promo/index.html')
-MIG=tempfile.mkdtemp();KEY=save_key(OLD)   # where the main game keeps progress
+MIG=tempfile.mkdtemp();KEY=OLD_KEY=save_key(OLD);NEW_KEY=save_key(NEW)   # where each main game keeps progress
 srv=subprocess.Popen(['python3','-m','http.server','8765','--bind','127.0.0.1','--directory',MIG],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 URL='http://127.0.0.1:8765/index.html'
 BOT=re.search(r'BOT="""(.*?)"""',open(ROOT/'tests'/'play_solutions.py').read(),re.S).group(1)
@@ -46,7 +46,7 @@ try:
     print('advanced player before:',beforeB['save']['prog'],'|',beforeB['title'],'|',beforeB['style'])
     print('   its level list:',lvB0)
     # --- the update arrives: same address, new main game
-    shutil.copy(NEW,MIG+'/index.html')
+    shutil.copy(NEW,MIG+'/index.html');KEY=NEW_KEY   # (the new main game may keep progress under a new key)
     for pg in (pa,pb):pg.reload();pg.wait_for_timeout(1200)
     afterA=state(pa);afterB=state(pb);lvA1=levels(pa);lvB1=levels(pb)
     for who,bf,af,l0,l1,errs in (('new player',beforeA,afterA,lvA0,lvA1,ea),('advanced player',beforeB,afterB,lvB0,lvB1,eb)):
@@ -57,6 +57,7 @@ try:
         check(af['names']==bf['names'],'names kept: '+str(af['names']))
         check(af['title']==bf['title'],'title kept: '+af['title'])
         check(af['style']==bf['style'],'style kept: '+af['style'])
+        if NEW_KEY!=OLD_KEY:check(all(p.evaluate("k=>localStorage.getItem(k)",OLD_KEY) is None for p in (pa,pb)),'progress moved to the new save key and the old key removed')
         done=sum(1 for v in bf['save']['stars'].values() if v>0)
         check(len(af['save'].get('stk',{}))==min(12,done),f"starter stickers: {len(af['save'].get('stk',{}))} for {done} levels finished")
         old_stages={k:v for k,v in l0.items()}

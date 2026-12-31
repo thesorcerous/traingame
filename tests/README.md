@@ -33,6 +33,7 @@ Run everything from the repository's top folder. Each tool checks the test versi
 | `play_solutions.py STYLE [0-25]` | Plays every 26th solution from `sols.json` in the real game, tapping traffic lights at the planned times. |
 | `bot_bonds.py GAME STYLES` | Plays number bonds levels 1 to 40 with Help's track; each must be won, with every sum said. |
 | `safari_scan.py [styles] [stages]` | Finds dashed lines drawn along curves (which Safari draws solid). Only `render` and, in boats, `stk` should appear. |
+| `save_move_test.py [main] [beta]` | Progress kept under the main game's old save key (which had a child's name in it) moves to the new key once, and the old key goes; the test version still copies the main game's progress on its first run. |
 | `pwa_test.py` | Both versions work as installed apps, each with its own offline copy, and still load offline. |
 
 The witch bots need a copy of the game with test hooks, made by `add_hooks.py` (it writes `tests/out/hooks.html`):
@@ -48,6 +49,7 @@ The witch bots need a copy of the game with test hooks, made by `add_hooks.py` (
 2. `node tests/check_es2015.js /tmp/promo/index.html` and `node tests/test_levels.js /tmp/promo/index.html`
 3. `node tests/compare_levels.js /tmp/promo/index.html main`: the levels should be the same unless new levels are being released.
 4. `python3 tests/migrate_test.py main /tmp/promo/index.html`: players' progress, names and settings carry over, and every stage opens as before.
+5. `python3 tests/save_move_test.py /tmp/promo/index.html beta`: progress under an old save key still moves across.
 
 ## Hints
 
